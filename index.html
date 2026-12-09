@@ -277,6 +277,22 @@
       .final-stats span { font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
       .record-note { font-family: "Caveat", cursive; font-size: 1.35rem; color: var(--copper); min-height: 1.5rem; margin-bottom: 6px; }
 
+      /* ---------- Livro de Receitas ---------- */
+      .sheet.book-sheet { max-width: 560px; text-align: left; }
+      .sheet.book-sheet h2 { text-align: center; }
+      .sheet.book-sheet > p { text-align: center; }
+      .book-list { display: grid; gap: 10px; margin: 0 0 16px; }
+      .book-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+      .book-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+      .book-item-name { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.02rem; }
+      .book-item-name .new-badge { font-family: "Outfit", sans-serif; font-size: .62rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; background: var(--copper); color: #fff8ec; border-radius: 999px; padding: 2px 7px; vertical-align: middle; margin-left: 6px; }
+      .book-level { font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+      .book-level.hard { color: var(--red); }
+      .book-steps { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+      .book-steps .arrow { color: var(--ink-soft); font-weight: 800; font-size: .8rem; }
+      .btn-book-secondary { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); width: 100%; margin-top: 8px; font-size: .95rem; }
+      .btn-close-book { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; width: 100%; font-size: 1.05rem; box-shadow: 0 10px 22px rgba(224,138,30,.35); }
+
       .toast {
         position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
         transform: translate(-50%, 20px); z-index: 55; background: #241610; color: #ffe9c9;
@@ -306,10 +322,14 @@
         <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
           <div class="stats">
             <div class="stat"><b id="statScore">0</b><span>Pontos</span></div>
+            <div class="stat"><b id="statLevel">1</b><span>Nível</span></div>
             <div class="stat combo" id="statComboBox"><b id="statCombo">×1,0</b><span>Combo</span></div>
             <div class="stat"><b id="statServed">0</b><span>Servidos</span></div>
             <div class="stat hearts"><b id="statHearts" aria-label="Vidas restantes"></b><span>Vidas</span></div>
           </div>
+          <button class="icon-btn" id="btnBook" type="button" aria-label="Abrir o Livro de Receitas" title="Livro de Receitas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          </button>
           <button class="icon-btn" id="btnPause" type="button" aria-label="Pausar o jogo" title="Pausar">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
           </button>
@@ -373,6 +393,21 @@
           <div><span class="n">4</span><span>Errou a ordem? Jogue fora e recomece. Se 3 clientes forem embora, o turno acaba.</span></div>
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
+        <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: Affogato, Caramel Macchiato e Mocha Gelado entraram no cardápio — e os níveis 6 e 7, no fim do turno, são os mais puxados da casa.</p>
+      </div>
+    </div>
+
+    <!-- Livro de Receitas overlay -->
+    <div class="overlay" id="bookOverlay">
+      <div class="sheet book-sheet">
+        <div class="big-cup" aria-hidden="true" style="margin:0 auto 8px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        </div>
+        <h2>Livro de <em>Receitas</em></h2>
+        <p>Todas as receitas da casa, com ingredientes e a ordem exata de preparo. Monte sempre do passo 1 em diante.</p>
+        <div class="book-list" id="bookList"></div>
+        <button class="btn btn-close-book" id="btnCloseBook" type="button">Voltar ao balcão</button>
       </div>
     </div>
 
@@ -407,7 +442,12 @@
           espuma:    { name: "Espuma",    short: "espuma",   color: "#fdf6ea", textLight: true },
           chocolate: { name: "Chocolate", short: "choc.",    color: "#7a4326", textLight: false },
           caramelo:  { name: "Caramelo",  short: "caramelo", color: "#e0952a", textLight: false },
-          chantilly: { name: "Chantilly", short: "chant.",   color: "#ffffff", textLight: true }
+          chantilly: { name: "Chantilly", short: "chant.",   color: "#ffffff", textLight: true },
+          sorvete:   { name: "Sorvete de Baunilha", short: "sorvete", color: "#fff0b8", textLight: true },
+          leiteVap:  { name: "Leite Vaporizado", short: "leite vap.", color: "#e8cfa3", textLight: true },
+          calda:     { name: "Calda de Caramelo", short: "calda", color: "#c96a12", textLight: false },
+          leiteGelado: { name: "Leite Gelado", short: "leite gel.", color: "#cfe6f5", textLight: true },
+          gelo:      { name: "Gelo", short: "gelo", color: "#aee3f5", textLight: true }
         };
         INGREDIENTS.leite.color = "#f1dfc4";
 
@@ -421,7 +461,10 @@
           { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
           { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
-          { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 }
+          { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
+          { name: "Affogato",          steps: ["espresso", "sorvete"], isNew: true, minLevel: 6 },
+          { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], isNew: true, minLevel: 6 },
+          { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], isNew: true, minLevel: 7 }
         ];
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
@@ -498,7 +541,10 @@
           var pool = RECIPES.filter(function (r) { return r.minLevel <= lv; });
           var recipe = pool[Math.floor(Math.random() * pool.length)];
           var basePatience = Math.max(34 - lv * 1.6, 17);
-          var patience = basePatience + recipe.steps.length * 3.5 + Math.random() * 4;
+          /* Níveis 6 e 7 (fim do turno): bem menos paciência */
+          if (lv === 6) basePatience = Math.max(basePatience - 4.5, 13.5);
+          if (lv >= 7) basePatience = Math.max(basePatience - 7.5, 11.5);
+          var patience = basePatience + recipe.steps.length * 3 + Math.random() * 3;
           var usedNames = S.customers.map(function (x) { return x.name; });
           var freeNames = NAMES.filter(function (n) { return usedNames.indexOf(n) === -1; });
           var name = freeNames[Math.floor(Math.random() * freeNames.length)];
@@ -540,6 +586,8 @@
 
         function renderStats() {
           $("statScore").textContent = fmt(S.score);
+          var lvEl = $("statLevel");
+          if (lvEl) lvEl.textContent = level() + (level() >= 7 ? " ★" : level() === 6 ? " •" : "");
           $("statCombo").textContent = fmtMult(comboMult());
           $("statComboBox").classList.toggle("hot", S.combo >= 3);
           $("statServed").textContent = S.served;
@@ -694,8 +742,15 @@
           var base = 40 + c.recipe.steps.length * 15;
           var tip = Math.round(pct * 60);
           var pts = Math.round((base + tip) * comboMult());
+          var prevLevel = level();
           S.score += pts;
           S.served++;
+          var newLevel = level();
+          if (newLevel !== prevLevel) {
+            if (newLevel === 6) setTimeout(function () { toast("Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥", 3200); }, 500);
+            else if (newLevel === 7) setTimeout(function () { toast("Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥", 3400); }, 500);
+            else if (newLevel > 7) setTimeout(function () { toast("Nível " + newLevel + "! Ritmo máximo da casa ⚡", 2600); }, 500);
+          }
           S.combo++;
           S.bestCombo = Math.max(S.bestCombo, S.combo);
           sndGood();
@@ -757,13 +812,16 @@
           if (isRush() && S.elapsed >= S.rushUntil) $("rushBanner").classList.remove("on");
 
           S.spawnTimer -= dt;
-          var interval = isRush() ? 1.1 : Math.max(3.4 - level() * 0.22, 1.7);
+          var lvNow = level();
+          /* Níveis 6 e 7: clientes chegam bem mais rápido */
+          var baseInterval = lvNow >= 7 ? 1.15 : lvNow === 6 ? 1.45 : Math.max(3.4 - lvNow * 0.22, 1.7);
+          var interval = isRush() ? (lvNow >= 6 ? 0.75 : 1.1) : baseInterval;
           if (S.spawnTimer <= 0) {
             spawnCustomer();
             S.spawnTimer = interval * (0.75 + Math.random() * 0.5);
           }
 
-          var drain = isRush() ? 1.35 : 1;
+          var drain = (isRush() ? 1.35 : 1) * (lvNow >= 7 ? 1.28 : lvNow === 6 ? 1.16 : 1);
           var snapshot = S.customers.slice();
           for (var i = 0; i < snapshot.length; i++) {
             var c = snapshot[i];
@@ -786,6 +844,8 @@
           S.elapsed = 0; S.spawnTimer = 0; S.rushUntil = -1; S.nextRushAt = 40; S.lastTick = 0;
           $("startOverlay").classList.remove("on");
           $("overOverlay").classList.remove("on");
+          $("bookOverlay").classList.remove("on");
+          bookAutoPaused = false;
           $("rushBanner").classList.remove("on");
           ac();
           spawnCustomer();
@@ -824,8 +884,42 @@
           }
         }
 
+        /* ---------------- Livro de Receitas ---------------- */
+        var bookAutoPaused = false;
+        function buildRecipeBook() {
+          var list = $("bookList");
+          if (!list) return;
+          list.innerHTML = "";
+          RECIPES.forEach(function (r) {
+            var item = document.createElement("div");
+            item.className = "book-item";
+            var stepsHtml = r.steps.map(function (s, i) {
+              var ing = INGREDIENTS[s];
+              return (i > 0 ? '<span class="arrow" aria-hidden="true">→</span>' : "") +
+                '<span class="step-chip"><span class="dot" style="background:' + ing.color + '"></span><span class="step-num">' + (i + 1) + "</span>" + ing.name + "</span>";
+            }).join("");
+            var levelLabel = "Nível " + r.minLevel + (r.minLevel === 6 ? " • difícil" : r.minLevel >= 7 ? " • muito difícil" : "");
+            item.innerHTML =
+              '<div class="book-item-head"><span class="book-item-name">' + r.name + (r.isNew ? '<span class="new-badge">Novo</span>' : "") + '</span>' +
+              '<span class="book-level' + (r.minLevel >= 6 ? " hard" : "") + '">' + levelLabel + "</span></div>" +
+              '<div class="book-steps">' + stepsHtml + "</div>";
+            list.appendChild(item);
+          });
+        }
+        function openBook() {
+          buildRecipeBook();
+          if (S.running && !S.over && !S.paused) { S.paused = true; bookAutoPaused = true; }
+          $("bookOverlay").classList.add("on");
+          if (S.sound) sndTap();
+        }
+        function closeBook() {
+          $("bookOverlay").classList.remove("on");
+          if (bookAutoPaused) { S.paused = false; bookAutoPaused = false; }
+        }
+
         /* ---------------- Events ---------------- */
         buildIngredientButtons();
+        buildRecipeBook();
         $("btnTrash").addEventListener("click", trashCup);
         serveBtn.addEventListener("click", serve);
         $("btnStart").addEventListener("click", function () {
@@ -834,6 +928,11 @@
           else startGame();
         });
         $("btnRestart").addEventListener("click", startGame);
+        $("btnBook").addEventListener("click", openBook);
+        var btnBookStart = $("btnBookStart");
+        if (btnBookStart) btnBookStart.addEventListener("click", openBook);
+        $("btnCloseBook").addEventListener("click", closeBook);
+        $("bookOverlay").addEventListener("click", function (e) { if (e.target === $("bookOverlay")) closeBook(); });
         $("btnPause").addEventListener("click", function () { togglePause(); });
         $("btnSound").addEventListener("click", function () {
           S.sound = !S.sound;
