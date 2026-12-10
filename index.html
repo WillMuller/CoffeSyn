@@ -137,6 +137,8 @@
       }
       @keyframes slideIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
       .customer.selected { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,138,30,.3), 0 8px 20px rgba(20,8,2,.18); }
+      .customer.vip { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(230,168,23,.35), 0 8px 20px rgba(20,8,2,.18); }
+      .vip-badge { font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--yellow); color: #3a2703; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
       .customer.leaving { animation: leaveOut .45s ease forwards; }
       .customer.happy { animation: happyPop .45s ease; }
       @keyframes leaveOut { to { opacity: 0; transform: translateX(36px); } }
@@ -292,6 +294,13 @@
       .book-steps .arrow { color: var(--ink-soft); font-weight: 800; font-size: .8rem; }
       .btn-book-secondary { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); width: 100%; margin-top: 8px; font-size: .95rem; }
       .btn-close-book { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; width: 100%; font-size: 1.05rem; box-shadow: 0 10px 22px rgba(224,138,30,.35); }
+      /* Revisão noturna: com 13 receitas, o botão de fechar caía no fim da
+         rolagem da folha e sumia da tela no celular. Fixo no rodapé da
+         folha, ele fica sempre visível enquanto o livro é rolado. */
+      .sheet.book-sheet .btn-close-book {
+        position: sticky; bottom: 0; z-index: 2;
+        box-shadow: 0 10px 22px rgba(224,138,30,.35), 0 -16px 14px 8px var(--panel);
+      }
 
       .toast {
         position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -394,7 +403,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: Affogato, Caramel Macchiato e Mocha Gelado entraram no cardápio — e os níveis 6 e 7, no fim do turno, são os mais puxados da casa.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: de vez em quando aparece um <strong>Cliente VIP ⭐</strong> na fila — sirva o pedido dele e ganhe <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -548,15 +557,20 @@
           var usedNames = S.customers.map(function (x) { return x.name; });
           var freeNames = NAMES.filter(function (n) { return usedNames.indexOf(n) === -1; });
           var name = freeNames[Math.floor(Math.random() * freeNames.length)];
+          /* Novidade: Cliente VIP — aparece de vez em quando, tem um pouco
+             mais de paciência e paga pontos em dobro ao ser servido. */
+          var vip = Math.random() < 0.15;
+          if (vip) patience = patience * 1.15;
           var c = {
-            id: S.nextId++, name: name, recipe: recipe,
+            id: S.nextId++, name: name, recipe: recipe, vip: vip,
             patience: patience, maxPatience: patience,
-            color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+            color: vip ? "#e6a817" : AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
             el: null
           };
           S.customers.push(c);
           if (!selected()) S.selectedId = c.id;
           sndNew();
+          if (vip) toast("Cliente VIP na fila! Sirva " + name + " e ganhe pontos em dobro ⭐", 2800);
           renderQueue();
         }
 
@@ -608,8 +622,8 @@
             var mood = pct > 0.55 ? MOODS.ok : (pct > 0.28 ? MOODS.warn : MOODS.crit);
             var btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "customer" + (c.id === S.selectedId ? " selected" : "") + (pct <= 0.28 ? " crit" : "");
-            btn.setAttribute("aria-label", "Pedido de " + c.name + ": " + c.recipe.name);
+            btn.className = "customer" + (c.id === S.selectedId ? " selected" : "") + (pct <= 0.28 ? " crit" : "") + (c.vip ? " vip" : "");
+            btn.setAttribute("aria-label", "Pedido de " + c.name + (c.vip ? " (cliente VIP, pontos em dobro)" : "") + ": " + c.recipe.name);
             var chips = c.recipe.steps.map(function (s, i) {
               var ing = INGREDIENTS[s];
               var cls = "step-chip";
@@ -622,7 +636,7 @@
             btn.innerHTML =
               '<span class="avatar" style="background:' + c.color + '">' + c.name.charAt(0) +
                 '<span class="mood" aria-hidden="true">' + mood + "</span></span>" +
-              '<span><span class="cust-head"><span class="cust-name">' + c.name + '</span>' +
+              '<span><span class="cust-head"><span class="cust-name">' + c.name + (c.vip ? '<span class="vip-badge">⭐ VIP</span>' : "") + '</span>' +
                 '<span class="cust-order-name">' + c.recipe.name + "</span></span>" +
                 '<span class="recipe">' + chips + "</span>" +
                 '<span class="patience' + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "") + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' +
@@ -690,6 +704,9 @@
           var c = selected();
           if (!c) return { match: false, msg: "", cls: "" };
           if (!S.cup.length) return { match: false, msg: "Monte na ordem da receita 👆", cls: "" };
+          if (S.cup.length > c.recipe.steps.length) {
+            return { match: false, msg: "A xícara passou do pedido. Jogue fora e recomece.", cls: "bad" };
+          }
           for (var i = 0; i < S.cup.length; i++) {
             if (S.cup[i] !== c.recipe.steps[i]) {
               return { match: false, msg: "Ops! O passo " + (i + 1) + " era " + INGREDIENTS[c.recipe.steps[i]].name + ". Jogue fora e recomece.", cls: "bad" };
@@ -720,6 +737,9 @@
           if (!S.running || S.paused || S.over) return;
           var c = selected();
           if (!c) { toast("Primeiro toque num cliente da fila 👈"); return; }
+          /* Nunca passar do tamanho da receita: antes dava pra encher a
+             xícara além do pedido e o jogo quebrava ao conferir os passos. */
+          if (S.cup.length >= c.recipe.steps.length) { toast("Xícara completa! Sirva ☕ ou jogue fora pra recomeçar"); sndBad(); return; }
           if (S.cup.length >= 6) { toast("A xícara já está cheia!"); return; }
           ac();
           S.cup.push(key);
@@ -742,6 +762,7 @@
           var base = 40 + c.recipe.steps.length * 15;
           var tip = Math.round(pct * 60);
           var pts = Math.round((base + tip) * comboMult());
+          if (c.vip) pts *= 2;
           var prevLevel = level();
           S.score += pts;
           S.served++;
@@ -764,7 +785,8 @@
           document.body.appendChild(fl);
           setTimeout(function () { fl.remove(); }, 1150);
 
-          if (pct > 0.6) toast(c.name + " amou! Gorjeta cheia 😍");
+          if (c.vip) toast("Cliente VIP servido! Pontos em dobro ⭐");
+          else if (pct > 0.6) toast(c.name + " amou! Gorjeta cheia 😍");
           else if (pct < 0.25) toast("Ufa! " + c.name + " quase foi embora 😅");
 
           if (c.el) c.el.classList.add("happy");
@@ -793,9 +815,17 @@
           });
         }
 
-        /* Rewire loop: use a dedicated rAF that updates bars in place */
+        /* Rewire loop: use a dedicated rAF that updates bars in place.
+           loopActive impede loops duplicados: sem isso, cada reinício criava
+           mais um requestAnimationFrame e o jogo acelerava a cada partida. */
+        var loopActive = false;
+        function startLoop() {
+          if (loopActive) return;
+          loopActive = true;
+          requestAnimationFrame(loop);
+        }
         function loop(now) {
-          if (!S.running) return;
+          if (!S.running) { loopActive = false; return; }
           requestAnimationFrame(loop);
           if (S.paused || S.over) { S.lastTick = now; return; }
           if (!S.lastTick) S.lastTick = now;
@@ -809,7 +839,9 @@
             $("rushBanner").classList.add("on");
             toast("Hora do rush! Pedidos mais rápidos, paciência menor ⚡", 2600);
           }
-          if (isRush() && S.elapsed >= S.rushUntil) $("rushBanner").classList.remove("on");
+          /* isRush() já é falso quando o rush acaba — testar elapsed >= rushUntil
+             junto de isRush() nunca desligava o banner. */
+          if (!isRush()) $("rushBanner").classList.remove("on");
 
           S.spawnTimer -= dt;
           var lvNow = level();
@@ -846,13 +878,20 @@
           $("overOverlay").classList.remove("on");
           $("bookOverlay").classList.remove("on");
           bookAutoPaused = false;
+          /* A pausa reescreve o título/texto desta tela; restaura o original
+             pra tela inicial nunca ficar presa como "Jogo pausado". */
+          if (typeof startTitleHTML === "string") {
+            $("startOverlay").querySelector("h2").innerHTML = startTitleHTML;
+            $("startOverlay").querySelector("p").innerHTML = startTextHTML;
+            $("btnStart").textContent = "Começar o turno ▶";
+          }
           $("rushBanner").classList.remove("on");
           ac();
           spawnCustomer();
           setTimeout(function () { if (S.running && !S.over) spawnCustomer(); }, 900);
           S.spawnTimer = 2.4;
           renderAll();
-          requestAnimationFrame(loop);
+          startLoop();
           toast("Turno começou! Atenda a fila ☕", 2000);
         }
 
@@ -918,6 +957,8 @@
         }
 
         /* ---------------- Events ---------------- */
+        var startTitleHTML = $("startOverlay").querySelector("h2").innerHTML;
+        var startTextHTML = $("startOverlay").querySelector("p").innerHTML;
         buildIngredientButtons();
         buildRecipeBook();
         $("btnTrash").addEventListener("click", trashCup);
