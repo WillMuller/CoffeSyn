@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>CoffeSyn Barista</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Caveat:wght@600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"] { min-height: 2.75rem; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; }
+
+      :root {
+        color-scheme: light;
+        --bg: #1c110a;
+        --bg2: #2a1a0f;
+        --panel: #fffaf2;
+        --panel-2: #f7ecdc;
+        --ink: #2b1a10;
+        --ink-soft: #6f5844;
+        --line: #e3d2ba;
+        --amber: #e08a1e;
+        --amber-dark: #b96a0d;
+        --copper: #c65b2e;
+        --green: #2e9e5b;
+        --yellow: #e6a817;
+        --red: #d93a2b;
+        --chalk: #fff6e8;
+        --board: #241610;
+        --board-2: #33200f;
+        --shadow: 0 10px 30px rgba(20,8,2,.28);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #120b06;
+          --bg2: #1d1108;
+          --panel: #2b1c11;
+          --panel-2: #241708;
+          --ink: #fdf3e3;
+          --ink-soft: #c9ab8a;
+          --line: #4a3420;
+          --chalk: #fff6e8;
+          --board: #1a0f07;
+          --board-2: #261708;
+          --shadow: 0 10px 30px rgba(0,0,0,.5);
+        }
+      }
+
+      body {
+        font-family: "Outfit", system-ui, sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(900px 500px at 85% -10%, rgba(224,138,30,.28), transparent 60%),
+          radial-gradient(700px 420px at -10% 30%, rgba(198,91,46,.18), transparent 55%),
+          linear-gradient(180deg, var(--bg2), var(--bg));
+        min-height: 100dvh;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 14px 14px 28px; }
+
+      /* ---------- Top bar / scoreboard ---------- */
+      .topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        flex-wrap: wrap; margin-bottom: 12px;
+      }
+      .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+      .brand-mark {
+        width: 44px; height: 44px; flex: none; border-radius: 13px;
+        background: linear-gradient(145deg, var(--amber), var(--copper));
+        display: grid; place-items: center; box-shadow: var(--shadow);
+      }
+      .brand-mark svg { width: 26px; height: 26px; }
+      .brand h1 {
+        font-family: "Bricolage Grotesque", sans-serif; font-weight: 800;
+        font-size: 1.45rem; line-height: 1; margin: 0; color: var(--chalk); letter-spacing: -.01em;
+      }
+      .brand h1 em { font-style: normal; color: var(--amber); }
+      .brand p { margin: 2px 0 0; font-size: .78rem; color: #d9bd97; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+
+      .stats { display: flex; gap: 8px; flex-wrap: wrap; }
+      .stat {
+        background: rgba(255,246,232,.08); border: 1px solid rgba(255,246,232,.16);
+        border-radius: 12px; padding: 6px 12px; min-width: 74px; text-align: center;
+        backdrop-filter: blur(4px);
+      }
+      .stat b { display: block; font-size: 1.08rem; line-height: 1.1; color: var(--chalk); font-variant-numeric: tabular-nums; }
+      .stat span { font-size: .64rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #d9bd97; }
+      .stat.combo.hot b { color: #ffb340; }
+      .hearts b { letter-spacing: 2px; font-size: .95rem; padding-top: 2px; }
+      .hearts .lost { opacity: .22; filter: grayscale(1); }
+
+      .icon-btn {
+        border: 1px solid rgba(255,246,232,.2); background: rgba(255,246,232,.08); color: var(--chalk);
+        border-radius: 12px; width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; flex: none;
+      }
+      .icon-btn svg { width: 20px; height: 20px; }
+      .icon-btn:active { transform: scale(.94); }
+
+      /* ---------- Rush banner ---------- */
+      .rush {
+        display: none; align-items: center; justify-content: center; gap: 8px;
+        background: linear-gradient(90deg, var(--copper), var(--amber)); color: #fff8ec;
+        font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: .8rem;
+        border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; text-align: center;
+      }
+      .rush.on { display: flex; animation: rushPulse .7s ease-in-out infinite alternate; }
+      @keyframes rushPulse { from { filter: brightness(1); } to { filter: brightness(1.18); } }
+
+      /* ---------- Layout ---------- */
+      .game { display: grid; grid-template-columns: 1fr; gap: 14px; }
+      @media (min-width: 880px) {
+        .game { grid-template-columns: 1.25fr .95fr; align-items: start; }
+      }
+
+      .section-label {
+        font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+        color: #d9bd97; margin: 0 2px 8px; display: flex; justify-content: space-between; align-items: baseline;
+      }
+      .section-label .hint { text-transform: none; letter-spacing: 0; font-weight: 600; color: #b99b74; font-size: .74rem; }
+
+      /* ---------- Customers ---------- */
+      .queue { display: grid; gap: 10px; }
+      .customer {
+        background: var(--panel); border: 2px solid var(--line); border-radius: var(--radius);
+        padding: 12px; display: grid; grid-template-columns: 52px 1fr; gap: 12px;
+        cursor: pointer; position: relative; text-align: left; width: 100%;
+        font: inherit; color: inherit; box-shadow: 0 4px 14px rgba(20,8,2,.12);
+        transition: border-color .15s, transform .15s, box-shadow .15s;
+        animation: slideIn .35s cubic-bezier(.2,.9,.3,1.2);
+      }
+      @keyframes slideIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
+      .customer.selected { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,138,30,.3), 0 8px 20px rgba(20,8,2,.18); }
+      .customer.vip { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(230,168,23,.35), 0 8px 20px rgba(20,8,2,.18); }
+      .vip-badge { font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--yellow); color: #3a2703; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+      .customer.leaving { animation: leaveOut .45s ease forwards; }
+      .customer.happy { animation: happyPop .45s ease; }
+      @keyframes leaveOut { to { opacity: 0; transform: translateX(36px); } }
+      @keyframes happyPop { 0% { transform: scale(1); } 40% { transform: scale(1.035); } 100% { transform: scale(1); } }
+      .customer.empty {
+        cursor: default; border-style: dashed; background: transparent; box-shadow: none;
+        color: var(--ink-soft); display: flex; align-items: center; justify-content: center;
+        min-height: 104px; font-weight: 600; font-size: .9rem; animation: none;
+      }
+      @media (prefers-color-scheme: dark) { .customer.empty { color: #a5835f; } }
+
+      .avatar {
+        width: 52px; height: 52px; border-radius: 50%; flex: none; position: relative;
+        display: grid; place-items: center; font-weight: 800; font-size: 1.05rem; color: #fff;
+        border: 3px solid rgba(255,255,255,.65); box-shadow: inset 0 -6px 10px rgba(0,0,0,.15);
+      }
+      .avatar .mood { position: absolute; right: -5px; bottom: -5px; font-size: .95rem; background: var(--panel); border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+      .cust-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+      .cust-name { font-weight: 800; font-size: 1rem; }
+      .cust-order-name { font-family: "Caveat", cursive; font-size: 1.28rem; font-weight: 700; color: var(--copper); line-height: 1; }
+      .recipe { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+      .step-chip {
+        display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; font-weight: 700;
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 4px 8px 4px 5px;
+      }
+      .step-chip .dot { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid rgba(0,0,0,.18); flex: none; }
+      .step-chip.done { opacity: .45; text-decoration: line-through; }
+      .step-chip.next { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(224,138,30,.35); }
+      .step-num { font-size: .62rem; color: var(--ink-soft); font-weight: 800; }
+
+      .patience { display: block; margin-top: 9px; height: 9px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
+      .patience i { display: block; height: 100%; border-radius: 99px; background: var(--green); transition: width .12s linear, background .3s; }
+      .patience.warn i { background: var(--yellow); }
+      .patience.crit i { background: var(--red); }
+      .customer.crit { animation: critShake .5s ease-in-out infinite; }
+      @keyframes critShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+      .patience-label { font-size: .68rem; font-weight: 700; color: var(--ink-soft); margin-top: 4px; display: flex; justify-content: space-between; }
+
+      /* ---------- Counter / building station ---------- */
+      .station {
+        background: linear-gradient(180deg, var(--board-2), var(--board));
+        border: 1px solid rgba(255,246,232,.12); border-radius: 22px; padding: 16px;
+        color: var(--chalk); box-shadow: var(--shadow); position: sticky; top: 10px;
+      }
+      .station h2 { font-family: "Bricolage Grotesque", sans-serif; margin: 0; font-size: 1.15rem; font-weight: 800; }
+      .station .for-who { font-family: "Caveat", cursive; font-size: 1.3rem; color: #ffcf87; min-height: 1.6rem; margin-top: 2px; }
+
+      .cup-zone { display: flex; gap: 16px; align-items: flex-end; margin: 12px 0 6px; }
+      .cup-wrap { position: relative; width: 118px; flex: none; margin: 0 auto; }
+      .cup {
+        width: 104px; height: 138px; margin: 0 auto; position: relative;
+        background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+        border: 3px solid rgba(255,246,232,.55); border-top: none;
+        border-radius: 6px 6px 26px 26px / 6px 6px 34px 34px;
+        overflow: hidden; display: flex; flex-direction: column-reverse;
+      }
+      .cup::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 55%, rgba(255,255,255,.14) 72%, transparent 88%); pointer-events: none; }
+      .layer { width: 100%; transition: height .25s ease; position: relative; }
+      .layer small { position: absolute; inset: 0; display: grid; place-items: center; font-size: .6rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: rgba(0,0,0,.45); }
+      .cup-empty-note { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: .72rem; font-weight: 700; color: rgba(255,246,232,.55); padding: 10px; }
+      .saucer { width: 132px; height: 12px; margin: 5px auto 0; background: rgba(255,246,232,.28); border-radius: 50%; }
+      .steam { position: absolute; left: 50%; top: -16px; transform: translateX(-50%); display: flex; gap: 7px; opacity: 0; transition: opacity .4s; }
+      .cup-wrap.has-drink .steam { opacity: .8; }
+      .steam i { width: 5px; height: 18px; border-radius: 99px; background: rgba(255,246,232,.7); animation: steamUp 1.6s ease-in-out infinite; }
+      .steam i:nth-child(2) { animation-delay: .5s; } .steam i:nth-child(3) { animation-delay: 1s; }
+      @keyframes steamUp { 0%,100% { transform: translateY(3px) scaleY(.8); opacity: .4; } 50% { transform: translateY(-3px) scaleY(1.1); opacity: 1; } }
+
+      .build-list { flex: 1; min-width: 0; }
+      .build-list h3 { margin: 0 0 7px; font-size: .68rem; letter-spacing: .11em; text-transform: uppercase; color: #c9ab8a; font-weight: 800; }
+      .build-slots { display: grid; gap: 5px; }
+      .slot {
+        display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 600;
+        background: rgba(255,246,232,.07); border: 1px dashed rgba(255,246,232,.22);
+        border-radius: 10px; padding: 7px 10px; min-height: 36px;
+      }
+      .slot .dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.25); flex: none; }
+      .slot.filled { border-style: solid; background: rgba(255,246,232,.13); }
+      .slot.wrong { border-color: var(--red); background: rgba(217,58,43,.22); animation: slotShake .3s ease; }
+      .slot .ok { margin-left: auto; font-weight: 800; }
+      @keyframes slotShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
+      .match-note { font-size: .8rem; font-weight: 700; margin-top: 8px; min-height: 1.2rem; }
+      .match-note.good { color: #7ddb9e; } .match-note.bad { color: #ff9a8a; }
+
+      .ingredients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+      .ing-btn {
+        font: inherit; cursor: pointer; border-radius: 14px; border: 1px solid rgba(255,246,232,.16);
+        background: rgba(255,246,232,.08); color: var(--chalk); padding: 9px 4px 7px;
+        display: flex; flex-direction: column; align-items: center; gap: 5px;
+        font-size: .76rem; font-weight: 700; min-height: 64px; transition: transform .08s, background .15s;
+      }
+      .ing-btn:active { transform: scale(.93); background: rgba(255,246,232,.18); }
+      .ing-btn .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); box-shadow: inset 0 -5px 8px rgba(0,0,0,.22); }
+      .ing-btn small { font-weight: 600; color: #c9ab8a; font-size: .64rem; }
+
+      .actions { display: grid; grid-template-columns: auto 1fr; gap: 8px; margin-top: 12px; }
+      .btn {
+        font: inherit; font-weight: 800; border-radius: 14px; cursor: pointer; border: none;
+        padding: 12px 18px; font-size: 1rem; min-height: 52px; transition: transform .08s, filter .15s, opacity .15s;
+      }
+      .btn:active { transform: scale(.97); }
+      .btn-trash { background: rgba(255,246,232,.1); color: var(--chalk); border: 1px solid rgba(255,246,232,.22); display: inline-flex; align-items: center; gap: 7px; font-size: .9rem; }
+      .btn-serve { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; box-shadow: 0 8px 20px rgba(224,138,30,.35); letter-spacing: .02em; }
+      .btn-serve:disabled { opacity: .38; box-shadow: none; cursor: not-allowed; }
+      .btn-serve.ready { animation: serveGlow 1s ease-in-out infinite alternate; }
+      @keyframes serveGlow { from { filter: brightness(1); } to { filter: brightness(1.15); } }
+
+      .float-score {
+        position: fixed; z-index: 60; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800;
+        font-size: 1.35rem; color: #ffb340; text-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none;
+        animation: floatUp 1.1s ease-out forwards;
+      }
+      @keyframes floatUp { from { opacity: 0; transform: translateY(6px) scale(.8); } 20% { opacity: 1; transform: translateY(0) scale(1.08); } to { opacity: 0; transform: translateY(-52px) scale(1); } }
+
+      /* ---------- Overlays ---------- */
+      .overlay {
+        position: fixed; inset: 0; z-index: 50; display: none; place-items: center; padding: 18px;
+        background: rgba(16,8,3,.72); backdrop-filter: blur(5px);
+      }
+      .overlay.on { display: grid; }
+      .sheet {
+        background: var(--panel); color: var(--ink); border-radius: 24px; padding: 26px 22px;
+        max-width: 430px; width: 100%; box-shadow: var(--shadow); text-align: center;
+        max-height: calc(100dvh - 40px); overflow-y: auto;
+      }
+      .sheet .big-cup { width: 74px; height: 74px; margin: 0 auto 8px; border-radius: 20px; background: linear-gradient(145deg, var(--amber), var(--copper)); display: grid; place-items: center; }
+      .sheet .big-cup svg { width: 42px; height: 42px; }
+      .sheet h2 { font-family: "Bricolage Grotesque", sans-serif; font-size: 1.9rem; margin: 4px 0 6px; font-weight: 800; line-height: 1.05; }
+      .sheet h2 em { font-style: normal; color: var(--amber-dark); }
+      .sheet p { color: var(--ink-soft); line-height: 1.5; margin: 0 0 12px; font-size: .95rem; }
+      .howto { text-align: left; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 16px; display: grid; gap: 8px; }
+      .howto div { display: flex; gap: 9px; font-size: .88rem; font-weight: 600; align-items: flex-start; line-height: 1.35; }
+      .howto .n { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #fff; display: grid; place-items: center; font-size: .75rem; font-weight: 800; margin-top: 1px; }
+      .btn-start { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; width: 100%; font-size: 1.1rem; box-shadow: 0 10px 22px rgba(224,138,30,.35); }
+      .final-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+      .final-stats div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; }
+      .final-stats b { display: block; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+      .final-stats span { font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+      .record-note { font-family: "Caveat", cursive; font-size: 1.35rem; color: var(--copper); min-height: 1.5rem; margin-bottom: 6px; }
+
+      /* ---------- Livro de Receitas ---------- */
+      .sheet.book-sheet { max-width: 560px; text-align: left; }
+      .sheet.book-sheet h2 { text-align: center; }
+      .sheet.book-sheet > p { text-align: center; }
+      .book-list { display: grid; gap: 10px; margin: 0 0 16px; }
+      .book-item { background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+      .book-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+      .book-item-name { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.02rem; }
+      .book-item-name .new-badge { font-family: "Outfit", sans-serif; font-size: .62rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; background: var(--copper); color: #fff8ec; border-radius: 999px; padding: 2px 7px; vertical-align: middle; margin-left: 6px; }
+      .book-level { font-size: .68rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-soft); white-space: nowrap; }
+      .book-level.hard { color: var(--red); }
+      .book-steps { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+      .book-steps .arrow { color: var(--ink-soft); font-weight: 800; font-size: .8rem; }
+      .btn-book-secondary { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); width: 100%; margin-top: 8px; font-size: .95rem; }
+      .btn-close-book { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; width: 100%; font-size: 1.05rem; box-shadow: 0 10px 22px rgba(224,138,30,.35); }
+      /* Revisão noturna: com 13 receitas, o botão de fechar caía no fim da
+         rolagem da folha e sumia da tela no celular. Fixo no rodapé da
+         folha, ele fica sempre visível enquanto o livro é rolado. */
+      .sheet.book-sheet .btn-close-book {
+        position: sticky; bottom: 0; z-index: 2;
+        box-shadow: 0 10px 22px rgba(224,138,30,.35), 0 -16px 14px 8px var(--panel);
+      }
+
+      .toast {
+        position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translate(-50%, 20px); z-index: 55; background: #241610; color: #ffe9c9;
+        border: 1px solid rgba(255,246,232,.25); font-weight: 700; font-size: .9rem;
+        padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: all .25s ease;
+        box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center;
+      }
+      .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9Z"/><path d="M17 10h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M7.5 2.8c0 1-1 1.2-1 2.2M11.5 2.8c0 1-1 1.2-1 2.2"/></svg>
+          </div>
+          <div>
+            <h1>Coffe<em>Syn</em></h1>
+            <p>Barista sincronizado</p>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
+          <div class="stats">
+            <div class="stat"><b id="statScore">0</b><span>Pontos</span></div>
+            <div class="stat"><b id="statLevel">1</b><span>Nível</span></div>
+            <div class="stat combo" id="statComboBox"><b id="statCombo">×1,0</b><span>Combo</span></div>
+            <div class="stat"><b id="statServed">0</b><span>Servidos</span></div>
+            <div class="stat hearts"><b id="statHearts" aria-label="Vidas restantes"></b><span>Vidas</span></div>
+          </div>
+          <button class="icon-btn" id="btnBook" type="button" aria-label="Abrir o Livro de Receitas" title="Livro de Receitas">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+          </button>
+          <button class="icon-btn" id="btnPause" type="button" aria-label="Pausar o jogo" title="Pausar">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+          </button>
+          <button class="icon-btn" id="btnSound" type="button" aria-label="Ligar ou desligar o som" title="Som">
+            <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg>
+            <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" stroke="none"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="rush" id="rushBanner" role="status">⚡ Hora do rush — os pedidos não param! ⚡</div>
+
+      <main class="game">
+        <section aria-label="Fila de clientes">
+          <p class="section-label">Fila de pedidos <span class="hint">Toque num cliente pra atender ele</span></p>
+          <div class="queue" id="queue"></div>
+        </section>
+
+        <section class="station" aria-label="Bancada do barista">
+          <h2>Sua bancada</h2>
+          <div class="for-who" id="forWho">Escolha um cliente pra começar ☕</div>
+
+          <div class="cup-zone">
+            <div class="cup-wrap" id="cupWrap">
+              <div class="steam" aria-hidden="true"><i></i><i></i><i></i></div>
+              <div class="cup" id="cup"><div class="cup-empty-note" id="cupEmptyNote">Xícara vazia</div></div>
+              <div class="saucer" aria-hidden="true"></div>
+            </div>
+            <div class="build-list">
+              <h3>Na xícara</h3>
+              <div class="build-slots" id="buildSlots"></div>
+              <div class="match-note" id="matchNote" aria-live="polite"></div>
+            </div>
+          </div>
+
+          <div class="ingredients" id="ingredients" role="group" aria-label="Ingredientes"></div>
+
+          <div class="actions">
+            <button class="btn btn-trash" id="btnTrash" type="button">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+              Jogar fora
+            </button>
+            <button class="btn btn-serve" id="btnServe" type="button" disabled>Servir ☕</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Start / pause overlay -->
+    <div class="overlay on" id="startOverlay">
+      <div class="sheet">
+        <div class="big-cup" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9Z"/><path d="M17 10h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M7.5 2.8c0 1-1 1.2-1 2.2M11.5 2.8c0 1-1 1.2-1 2.2"/></svg>
+        </div>
+        <h2>Coffe<em>Syn</em> Barista</h2>
+        <p>Os pedidos chegam sem parar. Monte cada café na <strong>ordem certa</strong>, sirva antes da paciência acabar e mantenha a fila andando.</p>
+        <div class="howto">
+          <div><span class="n">1</span><span>Toque num cliente da fila pra ver o pedido dele.</span></div>
+          <div><span class="n">2</span><span>Toque nos ingredientes na mesma ordem da receita pra montar a xícara.</span></div>
+          <div><span class="n">3</span><span>Aperte <strong>Servir</strong>. Quanto mais rápido, maior a gorjeta — e acertos seguidos aumentam seu combo.</span></div>
+          <div><span class="n">4</span><span>Errou a ordem? Jogue fora e recomece. Se 3 clientes forem embora, o turno acaba.</span></div>
+        </div>
+        <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
+        <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
+        <p style="margin-top:12px; font-size:.82rem;">Novidades: o <strong>Cliente VIP ⭐</strong> paga <strong>pontos em dobro</strong> — e a cada 5 acertos seguidos, seu combo pega fogo 🔥</p>
+      </div>
+    </div>
+
+    <!-- Livro de Receitas overlay -->
+    <div class="overlay" id="bookOverlay">
+      <div class="sheet book-sheet">
+        <div class="big-cup" aria-hidden="true" style="margin:0 auto 8px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
+        </div>
+        <h2>Livro de <em>Receitas</em></h2>
+        <p>Todas as receitas da casa, com ingredientes e a ordem exata de preparo. Monte sempre do passo 1 em diante.</p>
+        <div class="book-list" id="bookList"></div>
+        <button class="btn btn-close-book" id="btnCloseBook" type="button">Voltar ao balcão</button>
+      </div>
+    </div>
+
+    <!-- Game over overlay -->
+    <div class="overlay" id="overOverlay">
+      <div class="sheet">
+        <div class="big-cup" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9Z"/><path d="M17 10h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M7.5 2.8c0 1-1 1.2-1 2.2M11.5 2.8c0 1-1 1.2-1 2.2"/></svg>
+        </div>
+        <h2>Fim do turno!</h2>
+        <div class="record-note" id="recordNote"></div>
+        <div class="final-stats">
+          <div><b id="finalScore">0</b><span>Pontos</span></div>
+          <div><b id="finalServed">0</b><span>Servidos</span></div>
+          <div><b id="finalCombo">×1,0</b><span>Melhor combo</span></div>
+        </div>
+        <p id="finalMsg">A fila andou mais rápido que você dessa vez. Bora tentar de novo?</p>
+        <button class="btn btn-start" id="btnRestart" type="button">Jogar de novo ↻</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------------- Data ---------------- */
+        var INGREDIENTS = {
+          espresso:  { name: "Espresso",  short: "café",     color: "#4a2a16", textLight: false },
+          leite:     { name: "Leite",     short: "leite",    color: "#f1dfC4", textLight: true },
+          espuma:    { name: "Espuma",    short: "espuma",   color: "#fdf6ea", textLight: true },
+          chocolate: { name: "Chocolate", short: "choc.",    color: "#7a4326", textLight: false },
+          caramelo:  { name: "Caramelo",  short: "caramelo", color: "#e0952a", textLight: false },
+          chantilly: { name: "Chantilly", short: "chant.",   color: "#ffffff", textLight: true },
+          sorvete:   { name: "Sorvete de Baunilha", short: "sorvete", color: "#fff0b8", textLight: true },
+          leiteVap:  { name: "Leite Vaporizado", short: "leite vap.", color: "#e8cfa3", textLight: true },
+          calda:     { name: "Calda de Caramelo", short: "calda", color: "#c96a12", textLight: false },
+          leiteGelado: { name: "Leite Gelado", short: "leite gel.", color: "#cfe6f5", textLight: true },
+          gelo:      { name: "Gelo", short: "gelo", color: "#aee3f5", textLight: true }
+        };
+        INGREDIENTS.leite.color = "#f1dfc4";
+
+        var RECIPES = [
+          { name: "Espresso",          steps: ["espresso"],                          minLevel: 1 },
+          { name: "Espresso Duplo",    steps: ["espresso", "espresso"],              minLevel: 1 },
+          { name: "Café com Leite",    steps: ["espresso", "leite"],                 minLevel: 1 },
+          { name: "Pingado Doce",      steps: ["espresso", "leite", "caramelo"],     minLevel: 1 },
+          { name: "Latte",             steps: ["espresso", "leite", "espuma"],       minLevel: 2 },
+          { name: "Mocha",             steps: ["espresso", "chocolate", "leite"],    minLevel: 2 },
+          { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
+          { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
+          { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
+          { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
+          { name: "Affogato",          steps: ["espresso", "sorvete"], isNew: true, minLevel: 6 },
+          { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], isNew: true, minLevel: 6 },
+          { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], isNew: true, minLevel: 7 }
+        ];
+
+        var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
+        var AVATAR_COLORS = ["#c65b2e", "#2e7d9e", "#7a4fa3", "#2e9e5b", "#d93a6b", "#3a6bd9", "#b96a0d", "#0f8a7d", "#8a5a2b", "#5b6abf"];
+        var MOODS = { ok: "🙂", warn: "😐", crit: "😠", happy: "😍", sad: "😞" };
+
+        /* ---------------- State ---------------- */
+        var S = {
+          running: false, paused: false, over: false,
+          score: 0, served: 0, combo: 0, bestCombo: 0, hearts: 3,
+          customers: [], selectedId: null, cup: [],
+          nextId: 1, elapsed: 0, spawnTimer: 0, rushUntil: -1, nextRushAt: 40,
+          bestScore: 0, sound: true, lastTick: 0
+        };
+
+        function level() { return 1 + Math.floor(S.served / 5); }
+        function comboMult() { return Math.min(1 + S.combo * 0.15, 2.5); }
+
+        /* ---------------- DOM ---------------- */
+        function $(id) { return document.getElementById(id); }
+        var queueEl = $("queue"), cupEl = $("cup"), slotsEl = $("buildSlots"),
+            matchEl = $("matchNote"), forWhoEl = $("forWho"), serveBtn = $("btnServe"),
+            toastEl = $("toast");
+
+        /* ---------------- Audio (synth, no files) ---------------- */
+        var audioCtx = null;
+        function ac() {
+          if (!audioCtx) {
+            var AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        }
+        function tone(freq, dur, type, vol, when) {
+          if (!S.sound) return;
+          var ctx = ac(); if (!ctx) return;
+          var t = ctx.currentTime + (when || 0);
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type || "sine"; o.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(t); o.stop(t + dur + 0.05);
+        }
+        function sndTap()     { tone(520, 0.07, "triangle", 0.08); }
+        function sndGood()    { tone(660, 0.1, "sine", 0.12); tone(880, 0.14, "sine", 0.12, 0.07); tone(1320, 0.18, "sine", 0.1, 0.14); }
+        function sndBad()     { tone(160, 0.22, "sawtooth", 0.07); tone(120, 0.26, "sawtooth", 0.06, 0.05); }
+        function sndLeave()   { tone(392, 0.16, "sine", 0.1); tone(311, 0.2, "sine", 0.1, 0.13); tone(233, 0.3, "sine", 0.1, 0.27); }
+        function sndNew()     { tone(1046, 0.08, "sine", 0.06); }
+        function sndTrash()   { tone(300, 0.09, "triangle", 0.08); tone(190, 0.12, "triangle", 0.08, 0.06); }
+
+        /* ---------------- Helpers ---------------- */
+        var toastTimer = null;
+        function toast(msg, ms) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("on");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toastEl.classList.remove("on"); }, ms || 2200);
+        }
+        function fmt(n) { return n.toLocaleString("pt-BR"); }
+        function fmtMult(m) {
+          /* Revisão noturna: toFixed(1) arredondava o multiplicador pra baixo
+             (1.15 virava "×1,1", 1.45 virava "×1,4") por causa da representação
+             binária — o placar mostrava um combo menor que o usado nos pontos.
+             Arredonda meio-pra-cima antes de formatar. */
+          var r = Math.round((m + 1e-9) * 10) / 10;
+          return "×" + r.toFixed(1).replace(".", ",");
+        }
+        function selected() {
+          for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === S.selectedId) return S.customers[i];
+          return null;
+        }
+        function isRush() { return S.elapsed < S.rushUntil; }
+
+        /* ---------------- Customers ---------------- */
+        function spawnCustomer() {
+          if (S.customers.length >= 3) return;
+          var lv = level();
+          var pool = RECIPES.filter(function (r) { return r.minLevel <= lv; });
+          var recipe = pool[Math.floor(Math.random() * pool.length)];
+          var basePatience = Math.max(34 - lv * 1.6, 17);
+          /* Níveis 6 e 7 (fim do turno): bem menos paciência */
+          if (lv === 6) basePatience = Math.max(basePatience - 4.5, 13.5);
+          if (lv >= 7) basePatience = Math.max(basePatience - 7.5, 11.5);
+          var patience = basePatience + recipe.steps.length * 3 + Math.random() * 3;
+          var usedNames = S.customers.map(function (x) { return x.name; });
+          var freeNames = NAMES.filter(function (n) { return usedNames.indexOf(n) === -1; });
+          var name = freeNames[Math.floor(Math.random() * freeNames.length)];
+          /* Novidade: Cliente VIP — aparece de vez em quando, tem um pouco
+             mais de paciência e paga pontos em dobro ao ser servido. */
+          var vip = Math.random() < 0.15;
+          if (vip) patience = patience * 1.15;
+          var c = {
+            id: S.nextId++, name: name, recipe: recipe, vip: vip,
+            patience: patience, maxPatience: patience,
+            color: vip ? "#e6a817" : AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+            el: null
+          };
+          S.customers.push(c);
+          if (!selected()) S.selectedId = c.id;
+          sndNew();
+          if (vip) toast("Cliente VIP na fila! Sirva " + name + " e ganhe pontos em dobro ⭐", 2800);
+          renderQueue();
+        }
+
+        function removeCustomer(c, reason) {
+          var idx = S.customers.indexOf(c);
+          if (idx === -1) return;
+          S.customers.splice(idx, 1);
+          if (S.selectedId === c.id) {
+            S.selectedId = S.customers.length ? S.customers[0].id : null;
+            S.cup = [];
+          }
+          if (reason === "left" && !c._done && !S.over) {
+            S.hearts--; S.combo = 0;
+            sndLeave();
+            toast(c.name + " foi embora sem o café! 💔", 2400);
+            if (S.hearts <= 0) { gameOver(); }
+          }
+          renderAll();
+        }
+
+        /* ---------------- Rendering ---------------- */
+        function heartsHTML() {
+          var out = "";
+          for (var i = 0; i < 3; i++) out += '<span class="' + (i < S.hearts ? "" : "lost") + '">❤️</span>';
+          return out;
+        }
+
+        var lastHearts = -1;
+        function renderStats() {
+          $("statScore").textContent = fmt(S.score);
+          var lvEl = $("statLevel");
+          if (lvEl) lvEl.textContent = level() + (level() >= 7 ? " ★" : level() === 6 ? " •" : "");
+          $("statCombo").textContent = fmtMult(comboMult());
+          $("statComboBox").classList.toggle("hot", S.combo >= 3);
+          $("statServed").textContent = S.served;
+          /* renderStats roda a cada frame do loop: só reescreve os corações
+             quando o número de vidas muda, pra não forçar redesenho à toa. */
+          if (S.hearts !== lastHearts) { lastHearts = S.hearts; $("statHearts").innerHTML = heartsHTML(); }
+        }
+
+        function renderQueue() {
+          queueEl.innerHTML = "";
+          if (!S.customers.length) {
+            var empty = document.createElement("div");
+            empty.className = "customer empty";
+            empty.textContent = S.running ? "Aguardando o próximo cliente…" : "A fila aparece aqui quando o turno começar";
+            queueEl.appendChild(empty);
+            return;
+          }
+          S.customers.forEach(function (c) {
+            var pct = Math.max(0, c.patience / c.maxPatience);
+            var mood = pct > 0.55 ? MOODS.ok : (pct > 0.28 ? MOODS.warn : MOODS.crit);
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "customer" + (c.id === S.selectedId ? " selected" : "") + (pct <= 0.28 ? " crit" : "") + (c.vip ? " vip" : "");
+            btn.setAttribute("aria-label", "Pedido de " + c.name + (c.vip ? " (cliente VIP, pontos em dobro)" : "") + ": " + c.recipe.name);
+            var chips = c.recipe.steps.map(function (s, i) {
+              var ing = INGREDIENTS[s];
+              var cls = "step-chip";
+              if (c.id === S.selectedId) {
+                if (i < S.cup.length && S.cup[i] === s) cls += " done";
+                else if (i === S.cup.length) cls += " next";
+              }
+              return '<span class="' + cls + '"><span class="dot" style="background:' + ing.color + '"></span><span class="step-num">' + (i + 1) + "</span>" + ing.name + "</span>";
+            }).join("");
+            btn.innerHTML =
+              '<span class="avatar" style="background:' + c.color + '">' + c.name.charAt(0) +
+                '<span class="mood" aria-hidden="true">' + mood + "</span></span>" +
+              '<span><span class="cust-head"><span class="cust-name">' + c.name + (c.vip ? '<span class="vip-badge">⭐ VIP</span>' : "") + '</span>' +
+                '<span class="cust-order-name">' + c.recipe.name + "</span></span>" +
+                '<span class="recipe">' + chips + "</span>" +
+                '<span class="patience' + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "") + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' +
+                '<span class="patience-label"><span>Paciência</span><span>' + Math.ceil(c.patience) + "s</span></span></span>";
+            btn.addEventListener("click", function () {
+              if (!S.running || S.paused) return;
+              if (S.selectedId !== c.id) { S.selectedId = c.id; S.cup = []; sndTap(); renderAll(); }
+            });
+            c.el = btn;
+            queueEl.appendChild(btn);
+          });
+        }
+
+        function renderCup() {
+          var c = selected();
+          $("cupWrap").classList.toggle("has-drink", S.cup.length > 0);
+          cupEl.innerHTML = "";
+          if (!S.cup.length) {
+            var note = document.createElement("div");
+            note.className = "cup-empty-note";
+            note.textContent = "Xícara vazia";
+            cupEl.appendChild(note);
+          } else {
+            var totalSteps = c ? Math.max(c.recipe.steps.length, S.cup.length) : S.cup.length;
+            var h = Math.min(96 / totalSteps, 34);
+            S.cup.forEach(function (s) {
+              var ing = INGREDIENTS[s];
+              var layer = document.createElement("div");
+              layer.className = "layer";
+              layer.style.height = h + "%";
+              layer.style.background = ing.color;
+              /* textLight = ingrediente claro (texto escuro); nas camadas
+                 escuras (espresso, chocolate, calda) o rótulo precisa ser
+                 claro, senão some no fundo. */
+              layer.innerHTML = '<small style="color:' + (ing.textLight ? "rgba(0,0,0,.45)" : "rgba(255,246,232,.85)") + '">' + ing.short + "</small>";
+              cupEl.appendChild(layer);
+            });
+          }
+
+          forWhoEl.textContent = c ? ("Pedido de " + c.name + ": " + c.recipe.name + " ☕") : (S.running ? "Toque num cliente da fila 👈" : "Escolha um cliente pra começar ☕");
+
+          slotsEl.innerHTML = "";
+          var slots = c ? c.recipe.steps : [];
+          if (!slots.length) {
+            slotsEl.innerHTML = '<div class="slot">Nenhum pedido selecionado</div>';
+          }
+          slots.forEach(function (s, i) {
+            var ing = INGREDIENTS[s];
+            var div = document.createElement("div");
+            var filled = i < S.cup.length;
+            var wrong = filled && S.cup[i] !== s;
+            div.className = "slot" + (filled ? " filled" : "") + (wrong ? " wrong" : "");
+            div.innerHTML = '<span class="dot" style="background:' + (filled ? INGREDIENTS[S.cup[i]].color : "transparent") + '"></span>' +
+              (i + 1) + ". " + ing.name +
+              (filled ? '<span class="ok">' + (wrong ? "✕" : "✓") + "</span>" : "");
+            slotsEl.appendChild(div);
+          });
+
+          var status = cupStatus();
+          matchEl.textContent = status.msg;
+          matchEl.className = "match-note " + status.cls;
+          serveBtn.disabled = !(c && status.match && S.cup.length === c.recipe.steps.length);
+          serveBtn.classList.toggle("ready", !serveBtn.disabled);
+          serveBtn.textContent = c ? ("Servir pra " + c.name + " ☕") : "Servir ☕";
+        }
+
+        function cupStatus() {
+          var c = selected();
+          if (!c) return { match: false, msg: "", cls: "" };
+          if (!S.cup.length) return { match: false, msg: "Monte na ordem da receita 👆", cls: "" };
+          if (S.cup.length > c.recipe.steps.length) {
+            return { match: false, msg: "A xícara passou do pedido. Jogue fora e recomece.", cls: "bad" };
+          }
+          for (var i = 0; i < S.cup.length; i++) {
+            if (S.cup[i] !== c.recipe.steps[i]) {
+              return { match: false, msg: "Ops! O passo " + (i + 1) + " era " + INGREDIENTS[c.recipe.steps[i]].name + ". Jogue fora e recomece.", cls: "bad" };
+            }
+          }
+          if (S.cup.length === c.recipe.steps.length) return { match: true, msg: "Perfeito! Pode servir 🎉", cls: "good" };
+          return { match: false, msg: "Isso aí! Próximo: " + INGREDIENTS[c.recipe.steps[S.cup.length]].name + "…", cls: "good" };
+        }
+
+        function renderAll() { renderStats(); renderQueue(); renderCup(); }
+
+        /* ---------------- Actions ---------------- */
+        function buildIngredientButtons() {
+          var box = $("ingredients");
+          Object.keys(INGREDIENTS).forEach(function (key) {
+            var ing = INGREDIENTS[key];
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "ing-btn";
+            b.innerHTML = '<span class="swatch" style="background:' + ing.color + '"></span>' + ing.name + "<small>adicionar</small>";
+            b.setAttribute("aria-label", "Adicionar " + ing.name);
+            b.addEventListener("click", function () { addIngredient(key); });
+            box.appendChild(b);
+          });
+        }
+
+        function addIngredient(key) {
+          if (!S.running || S.paused || S.over) return;
+          var c = selected();
+          if (!c) { toast("Primeiro toque num cliente da fila 👈"); return; }
+          if (c._done || c._leaving) return;
+          /* Nunca passar do tamanho da receita: antes dava pra encher a
+             xícara além do pedido e o jogo quebrava ao conferir os passos. */
+          if (S.cup.length >= c.recipe.steps.length) {
+            toast(cupStatus().match ? "Xícara completa! Sirva ☕ ou jogue fora pra recomeçar" : "Xícara completa, mas fora da ordem — jogue fora e recomece");
+            sndBad(); return;
+          }
+          if (S.cup.length >= 6) { toast("A xícara já está cheia!"); return; }
+          ac();
+          S.cup.push(key);
+          var i = S.cup.length - 1;
+          if (S.cup[i] === c.recipe.steps[i]) sndTap(); else sndBad();
+          renderQueue(); renderCup();
+        }
+
+        function trashCup() {
+          if (!S.running || S.paused || S.over || !S.cup.length) return;
+          S.cup = [];
+          sndTrash();
+          renderQueue(); renderCup();
+        }
+
+        function serve() {
+          var c = selected();
+          /* _done/_leaving: sem isso dava pra remontar e servir o mesmo
+             cliente de novo no intervalo da animação de saída (pontos em
+             dobro indevidos), ou servir quem já estava indo embora e ainda
+             perder a vida. paused/over: o botão continua alcançável pelo
+             teclado atrás das telas de pausa e de fim de turno. */
+          if (!S.running || S.paused || S.over || !c || c._done || c._leaving || serveBtn.disabled) return;
+          c._done = true;
+          var pct = Math.max(0, c.patience / c.maxPatience);
+          var base = 40 + c.recipe.steps.length * 15;
+          var tip = Math.round(pct * 60);
+          var pts = Math.round((base + tip) * comboMult());
+          if (c.vip) pts *= 2;
+          var prevLevel = level();
+          S.score += pts;
+          S.served++;
+          var newLevel = level();
+          if (newLevel !== prevLevel) {
+            if (newLevel === 6) setTimeout(function () { toast("Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥", 3200); }, 500);
+            else if (newLevel === 7) setTimeout(function () { toast("Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥", 3400); }, 500);
+            else if (newLevel > 7) setTimeout(function () { toast("Nível " + newLevel + "! Ritmo máximo da casa ⚡", 2600); }, 500);
+          }
+          S.combo++;
+          S.bestCombo = Math.max(S.bestCombo, S.combo);
+          sndGood();
+
+          var rect = serveBtn.getBoundingClientRect();
+          var fl = document.createElement("div");
+          fl.className = "float-score";
+          fl.textContent = "+" + pts;
+          fl.style.left = (rect.left + rect.width / 2 - 24) + "px";
+          fl.style.top = (rect.top - 14) + "px";
+          document.body.appendChild(fl);
+          setTimeout(function () { fl.remove(); }, 1150);
+
+          if (S.combo > 0 && S.combo % 5 === 0) toast("Combo de " + S.combo + " acertos seguidos! 🔥 Multiplicador " + fmtMult(comboMult()), 2600);
+          else if (c.vip) toast("Cliente VIP servido! Pontos em dobro ⭐");
+          else if (pct > 0.6) toast(c.name + " amou! Gorjeta cheia 😍");
+          else if (pct < 0.25) toast("Ufa! " + c.name + " quase foi embora 😅");
+
+          var servedC = c;
+          setTimeout(function () { removeCustomer(servedC, "served"); }, 180);
+          S.cup = [];
+          renderAll();
+          /* Depois do renderAll: ele reconstrói os botões da fila, então a
+             animação de cliente feliz precisa ir no elemento novo. */
+          if (c.el) c.el.classList.add("happy");
+        }
+
+        /* ---------------- Game loop ----------------
+           Patience bars are updated in place every frame (rebuilding the
+           customer buttons each frame would break taps on mobile). */
+        function updateBars() {
+          S.customers.forEach(function (c) {
+            if (!c.el) return;
+            var pct = Math.max(0, c.patience / c.maxPatience);
+            var bar = c.el.querySelector(".patience");
+            var fill = c.el.querySelector(".patience i");
+            var label = c.el.querySelector(".patience-label span:last-child");
+            var moodEl = c.el.querySelector(".mood");
+            if (fill) fill.style.width = (pct * 100).toFixed(1) + "%";
+            if (bar) bar.className = "patience" + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "");
+            c.el.classList.toggle("crit", pct <= 0.28);
+            if (label) label.textContent = Math.ceil(c.patience) + "s";
+            if (moodEl) moodEl.textContent = pct > 0.55 ? MOODS.ok : (pct > 0.28 ? MOODS.warn : MOODS.crit);
+          });
+        }
+
+        /* Rewire loop: use a dedicated rAF that updates bars in place.
+           loopActive impede loops duplicados: sem isso, cada reinício criava
+           mais um requestAnimationFrame e o jogo acelerava a cada partida. */
+        var loopActive = false;
+        function startLoop() {
+          if (loopActive) return;
+          loopActive = true;
+          requestAnimationFrame(loop);
+        }
+        function loop(now) {
+          if (!S.running) { loopActive = false; return; }
+          requestAnimationFrame(loop);
+          if (S.paused || S.over) { S.lastTick = now; return; }
+          if (!S.lastTick) S.lastTick = now;
+          var dt = Math.min((now - S.lastTick) / 1000, 0.1);
+          S.lastTick = now;
+          S.elapsed += dt;
+
+          if (!isRush() && S.elapsed >= S.nextRushAt) {
+            S.rushUntil = S.elapsed + 12;
+            S.nextRushAt = S.elapsed + 38 + Math.random() * 14;
+            $("rushBanner").classList.add("on");
+            toast("Hora do rush! Pedidos mais rápidos, paciência menor ⚡", 2600);
+          }
+          /* isRush() já é falso quando o rush acaba — testar elapsed >= rushUntil
+             junto de isRush() nunca desligava o banner. */
+          if (!isRush()) $("rushBanner").classList.remove("on");
+
+          S.spawnTimer -= dt;
+          var lvNow = level();
+          /* Níveis 6 e 7: clientes chegam bem mais rápido */
+          var baseInterval = lvNow >= 7 ? 1.15 : lvNow === 6 ? 1.45 : Math.max(3.4 - lvNow * 0.22, 1.7);
+          var interval = isRush() ? (lvNow >= 6 ? 0.75 : 1.1) : baseInterval;
+          if (S.spawnTimer <= 0) {
+            spawnCustomer();
+            S.spawnTimer = interval * (0.75 + Math.random() * 0.5);
+          }
+
+          var drain = (isRush() ? 1.35 : 1) * (lvNow >= 7 ? 1.28 : lvNow === 6 ? 1.16 : 1);
+          var snapshot = S.customers.slice();
+          for (var i = 0; i < snapshot.length; i++) {
+            var c = snapshot[i];
+            if (c._done) continue;
+            c.patience -= dt * drain;
+            if (c.patience <= 0 && !c._leaving) {
+              c._leaving = true;
+              if (c.el) c.el.classList.add("leaving");
+              (function (cc) { setTimeout(function () { removeCustomer(cc, "left"); }, 220); })(c);
+            }
+          }
+          updateBars();
+          renderStats();
+        }
+
+        /* ---------------- Flow ---------------- */
+        function startGame() {
+          S.running = true; S.paused = false; S.over = false;
+          S.score = 0; S.served = 0; S.combo = 0; S.bestCombo = 0; S.hearts = 3;
+          S.customers = []; S.selectedId = null; S.cup = [];
+          S.elapsed = 0; S.spawnTimer = 0; S.rushUntil = -1; S.nextRushAt = 40; S.lastTick = 0;
+          $("startOverlay").classList.remove("on");
+          $("overOverlay").classList.remove("on");
+          $("bookOverlay").classList.remove("on");
+          bookAutoPaused = false;
+          /* A pausa reescreve o título/texto desta tela; restaura o original
+             pra tela inicial nunca ficar presa como "Jogo pausado". */
+          if (typeof startTitleHTML === "string") {
+            $("startOverlay").querySelector("h2").innerHTML = startTitleHTML;
+            $("startOverlay").querySelector("p").innerHTML = startTextHTML;
+            $("btnStart").textContent = "Começar o turno ▶";
+          }
+          $("rushBanner").classList.remove("on");
+          ac();
+          spawnCustomer();
+          setTimeout(function () { if (S.running && !S.over && !S.paused) spawnCustomer(); }, 900);
+          S.spawnTimer = 2.4;
+          renderAll();
+          startLoop();
+          toast("Turno começou! Atenda a fila ☕", 2000);
+        }
+
+        function gameOver() {
+          if (S.over) return;
+          S.over = true;
+          $("rushBanner").classList.remove("on");
+          var isRecord = S.score > S.bestScore;
+          if (isRecord) S.bestScore = S.score;
+          $("finalScore").textContent = fmt(S.score);
+          $("finalServed").textContent = S.served;
+          $("finalCombo").textContent = fmtMult(Math.min(1 + S.bestCombo * 0.15, 2.5));
+          $("recordNote").textContent = isRecord && S.score > 0 ? "Novo recorde da casa! 🏆" : "";
+          $("finalMsg").textContent =
+            S.served >= 20 ? "Turno de barista profissional! A fila voou na sua mão." :
+            S.served >= 10 ? "Bom turno! Com mais prática, ninguém espera na sua fila." :
+            "A fila andou mais rápido que você dessa vez. Bora tentar de novo?";
+          setTimeout(function () { $("overOverlay").classList.add("on"); }, 450);
+        }
+
+        function togglePause(force) {
+          if (!S.running || S.over) return;
+          S.paused = typeof force === "boolean" ? force : !S.paused;
+          if (S.paused) {
+            $("startOverlay").querySelector("h2").innerHTML = "Jogo pausado";
+            $("startOverlay").querySelector("p").textContent = "Respira, toma um gole do seu próprio café e volta quando estiver pronto.";
+            $("btnStart").textContent = "Continuar o turno ▶";
+            $("startOverlay").classList.add("on");
+          } else {
+            $("startOverlay").classList.remove("on");
+          }
+        }
+
+        /* ---------------- Livro de Receitas ---------------- */
+        var bookAutoPaused = false;
+        function buildRecipeBook() {
+          var list = $("bookList");
+          if (!list) return;
+          list.innerHTML = "";
+          RECIPES.forEach(function (r) {
+            var item = document.createElement("div");
+            item.className = "book-item";
+            var stepsHtml = r.steps.map(function (s, i) {
+              var ing = INGREDIENTS[s];
+              return (i > 0 ? '<span class="arrow" aria-hidden="true">→</span>' : "") +
+                '<span class="step-chip"><span class="dot" style="background:' + ing.color + '"></span><span class="step-num">' + (i + 1) + "</span>" + ing.name + "</span>";
+            }).join("");
+            var levelLabel = "Nível " + r.minLevel + (r.minLevel === 6 ? " • difícil" : r.minLevel >= 7 ? " • muito difícil" : "");
+            item.innerHTML =
+              '<div class="book-item-head"><span class="book-item-name">' + r.name + (r.isNew ? '<span class="new-badge">Novo</span>' : "") + '</span>' +
+              '<span class="book-level' + (r.minLevel >= 6 ? " hard" : "") + '">' + levelLabel + "</span></div>" +
+              '<div class="book-steps">' + stepsHtml + "</div>";
+            list.appendChild(item);
+          });
+        }
+        function openBook() {
+          buildRecipeBook();
+          if (S.running && !S.over && !S.paused) { S.paused = true; bookAutoPaused = true; }
+          $("bookOverlay").classList.add("on");
+          if (S.sound) sndTap();
+        }
+        function closeBook() {
+          $("bookOverlay").classList.remove("on");
+          if (bookAutoPaused) { S.paused = false; bookAutoPaused = false; }
+        }
+
+        /* ---------------- Events ---------------- */
+        var startTitleHTML = $("startOverlay").querySelector("h2").innerHTML;
+        var startTextHTML = $("startOverlay").querySelector("p").innerHTML;
+        buildIngredientButtons();
+        buildRecipeBook();
+        $("btnTrash").addEventListener("click", trashCup);
+        serveBtn.addEventListener("click", serve);
+        $("btnStart").addEventListener("click", function () {
+          ac();
+          if (S.paused) { togglePause(false); }
+          else startGame();
+        });
+        $("btnRestart").addEventListener("click", startGame);
+        $("btnBook").addEventListener("click", openBook);
+        var btnBookStart = $("btnBookStart");
+        if (btnBookStart) btnBookStart.addEventListener("click", openBook);
+        $("btnCloseBook").addEventListener("click", closeBook);
+        $("bookOverlay").addEventListener("click", function (e) { if (e.target === $("bookOverlay")) closeBook(); });
+        $("btnPause").addEventListener("click", function () { togglePause(); });
+        $("btnSound").addEventListener("click", function () {
+          S.sound = !S.sound;
+          $("soundOnIcon").style.display = S.sound ? "" : "none";
+          $("soundOffIcon").style.display = S.sound ? "none" : "";
+          if (S.sound) sndTap();
+        });
+        document.addEventListener("keydown", function (e) {
+          if (e.key !== "Escape") return;
+          if ($("bookOverlay").classList.contains("on")) closeBook();
+          else togglePause();
+        });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden && S.running && !S.paused && !S.over) togglePause(true);
+        });
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
