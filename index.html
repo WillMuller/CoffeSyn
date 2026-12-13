@@ -334,7 +334,7 @@
             <div class="stat"><b id="statLevel">1</b><span>Nível</span></div>
             <div class="stat combo" id="statComboBox"><b id="statCombo">×1,0</b><span>Combo</span></div>
             <div class="stat"><b id="statServed">0</b><span>Servidos</span></div>
-            <div class="stat hearts"><b id="statHearts" aria-label="Vidas restantes"></b><span>Vidas</span></div>
+            <div class="stat hearts"><b id="statHearts" role="img" aria-label="3 de 3 vidas restantes"></b><span>Vidas</span></div>
           </div>
           <button class="icon-btn" id="btnBook" type="button" aria-label="Abrir o Livro de Receitas" title="Livro de Receitas">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
@@ -342,7 +342,7 @@
           <button class="icon-btn" id="btnPause" type="button" aria-label="Pausar o jogo" title="Pausar">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
           </button>
-          <button class="icon-btn" id="btnSound" type="button" aria-label="Ligar ou desligar o som" title="Som">
+          <button class="icon-btn" id="btnSound" type="button" aria-label="Ligar ou desligar o som" aria-pressed="true" title="Som">
             <svg id="soundOnIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.2 6a9 9 0 0 1 0 12"/></svg>
             <svg id="soundOffIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z" fill="currentColor" stroke="none"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
           </button>
@@ -615,7 +615,11 @@
           $("statServed").textContent = S.served;
           /* renderStats roda a cada frame do loop: só reescreve os corações
              quando o número de vidas muda, pra não forçar redesenho à toa. */
-          if (S.hearts !== lastHearts) { lastHearts = S.hearts; $("statHearts").innerHTML = heartsHTML(); }
+          if (S.hearts !== lastHearts) {
+            lastHearts = S.hearts;
+            $("statHearts").innerHTML = heartsHTML();
+            $("statHearts").setAttribute("aria-label", S.hearts + " de 3 vidas restantes");
+          }
         }
 
         function renderQueue() {
@@ -652,7 +656,9 @@
                 '<span class="patience' + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "") + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' +
                 '<span class="patience-label"><span>Paciência</span><span>' + Math.ceil(c.patience) + "s</span></span></span>";
             btn.addEventListener("click", function () {
-              if (!S.running || S.paused) return;
+              /* S.over: atrás da tela de fim de turno, o teclado ainda alcança
+                 os clientes — selecionar um deles ali não faz sentido. */
+              if (!S.running || S.paused || S.over) return;
               if (S.selectedId !== c.id) { S.selectedId = c.id; S.cup = []; sndTap(); renderAll(); }
             });
             c.el = btn;
@@ -931,11 +937,18 @@
           $("finalScore").textContent = fmt(S.score);
           $("finalServed").textContent = S.served;
           $("finalCombo").textContent = fmtMult(Math.min(1 + S.bestCombo * 0.15, 2.5));
-          $("recordNote").textContent = isRecord && S.score > 0 ? "Novo recorde da casa! 🏆" : "";
+          /* Novidade: a tela final mostra também o recorde da casa quando
+             ele não foi batido (antes só aparecia ao bater), pra dar uma
+             meta clara pro próximo turno. */
+          $("recordNote").textContent =
+            isRecord && S.score > 0 ? "Novo recorde da casa! 🏆" :
+            S.score > 0 && S.score === S.bestScore ? "Você empatou com o recorde da casa! 🏆" :
+            S.bestScore > 0 ? "Recorde da casa: " + fmt(S.bestScore) + " pontos 🏆" : "";
           $("finalMsg").textContent =
-            S.served >= 20 ? "Turno de barista profissional! A fila voou na sua mão." :
+            (S.served >= 20 ? "Turno de barista profissional! A fila voou na sua mão." :
             S.served >= 10 ? "Bom turno! Com mais prática, ninguém espera na sua fila." :
-            "A fila andou mais rápido que você dessa vez. Bora tentar de novo?";
+            "A fila andou mais rápido que você dessa vez. Bora tentar de novo?") +
+            (level() > 1 ? " Você chegou ao nível " + level() + "." : "");
           setTimeout(function () { $("overOverlay").classList.add("on"); }, 450);
         }
 
@@ -1006,6 +1019,7 @@
         $("btnPause").addEventListener("click", function () { togglePause(); });
         $("btnSound").addEventListener("click", function () {
           S.sound = !S.sound;
+          $("btnSound").setAttribute("aria-pressed", S.sound ? "true" : "false");
           $("soundOnIcon").style.display = S.sound ? "" : "none";
           $("soundOffIcon").style.display = S.sound ? "none" : "";
           if (S.sound) sndTap();
