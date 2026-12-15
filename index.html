@@ -141,6 +141,9 @@
       @keyframes slideIn { from { opacity: 0; transform: translateY(-10px) scale(.97); } to { opacity: 1; transform: none; } }
       .customer.selected { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,138,30,.3), 0 8px 20px rgba(20,8,2,.18); }
       .customer.vip { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(230,168,23,.35), 0 8px 20px rgba(20,8,2,.18); }
+      /* VIP selecionado: sem isto, o anel dourado do VIP cobria o de
+         seleção e não dava pra saber qual cliente estava na bancada. */
+      .customer.selected.vip { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,138,30,.55), 0 0 0 6px rgba(230,168,23,.45), 0 8px 20px rgba(20,8,2,.18); }
       .vip-badge { font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--yellow); color: #3a2703; border-radius: 999px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
       .customer.leaving { animation: leaveOut .45s ease forwards; }
       .customer.happy { animation: happyPop .45s ease; }
@@ -177,7 +180,10 @@
       .patience i { display: block; height: 100%; border-radius: 99px; background: var(--green); transition: width .12s linear, background .3s; }
       .patience.warn i { background: var(--yellow); }
       .patience.crit i { background: var(--red); }
-      .customer.crit { animation: critShake .5s ease-in-out infinite; }
+      /* :not(.leaving/.happy): esta regra vem depois das animações de saída
+         e de cliente feliz e, sem a exclusão, o tremor de paciência crítica
+         anulava as duas — quem ia embora sumia de repente, sem deslizar. */
+      .customer.crit:not(.leaving):not(.happy) { animation: critShake .5s ease-in-out infinite; }
       @keyframes critShake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
       .patience-label { font-size: .68rem; font-weight: 700; color: var(--ink-soft); margin-top: 4px; display: flex; justify-content: space-between; }
 
@@ -420,7 +426,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: o botão <strong>↩ Desfazer</strong> tira só o último ingrediente da xícara. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: chegou a <strong>Menta</strong>! No nível 4, o <strong>Mocha Menta</strong> entra no cardápio — confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -473,7 +479,8 @@
           leiteVap:  { name: "Leite Vaporizado", short: "leite vap.", color: "#e8cfa3", textLight: true },
           calda:     { name: "Calda de Caramelo", short: "calda", color: "#c96a12", textLight: false },
           leiteGelado: { name: "Leite Gelado", short: "leite gel.", color: "#cfe6f5", textLight: true },
-          gelo:      { name: "Gelo", short: "gelo", color: "#aee3f5", textLight: true }
+          gelo:      { name: "Gelo", short: "gelo", color: "#aee3f5", textLight: true },
+          menta:     { name: "Menta",     short: "menta",    color: "#3fae7a", textLight: false }
         };
         INGREDIENTS.leite.color = "#f1dfc4";
 
@@ -487,6 +494,7 @@
           { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
           { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
+          { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], isNew: true, minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
           { name: "Affogato",          steps: ["espresso", "sorvete"], isNew: true, minLevel: 6 },
           { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], isNew: true, minLevel: 6 },
@@ -598,12 +606,30 @@
           renderQueue();
         }
 
+        /* A remoção roda num setTimeout curto (animação de saída/feliz).
+           Se o jogador pausar — ou abrir o Livro — nesse intervalo, a
+           remoção espera a volta: sem isso, dava pra perder uma vida com
+           o jogo pausado, atrás da tela de pausa. */
+        function scheduleRemove(c, reason, delay) {
+          setTimeout(function () {
+            if (S.paused && S.running && !S.over) { scheduleRemove(c, reason, 200); return; }
+            removeCustomer(c, reason);
+          }, delay);
+        }
+
         function removeCustomer(c, reason) {
           var idx = S.customers.indexOf(c);
           if (idx === -1) return;
           S.customers.splice(idx, 1);
           if (S.selectedId === c.id) {
-            S.selectedId = S.customers.length ? S.customers[0].id : null;
+            /* Pula quem já está saindo ou foi servido: selecionar um deles
+               deixava a bancada travada (ingredientes não respondem) até
+               a remoção dele terminar. */
+            var next = null;
+            for (var i = 0; i < S.customers.length; i++) {
+              if (!S.customers[i]._leaving && !S.customers[i]._done) { next = S.customers[i]; break; }
+            }
+            S.selectedId = next ? next.id : null;
             S.cup = [];
           }
           if (reason === "left" && !c._done && !S.over) {
@@ -840,9 +866,17 @@
           S.served++;
           var newLevel = level();
           if (newLevel !== prevLevel) {
-            if (newLevel === 6) setTimeout(function () { toast("Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥", 3200); }, 500);
-            else if (newLevel === 7) setTimeout(function () { toast("Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥", 3400); }, 500);
-            else if (newLevel > 7) setTimeout(function () { toast("Nível " + newLevel + "! Ritmo máximo da casa ⚡", 2600); }, 500);
+            /* O aviso espera meio segundo pra não cobrir o do cliente
+               servido; se nesse meio-tempo o jogador pausar ou abrir o
+               Livro, ele não aparece atrás da tela. */
+            var levelMsg =
+              newLevel === 4 ? "Nível 4! Receita nova no cardápio: Mocha Menta 🌿" :
+              newLevel === 6 ? "Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥" :
+              newLevel === 7 ? "Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥" :
+              newLevel > 7 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
+            if (levelMsg) setTimeout(function () {
+              if (S.running && !S.paused && !S.over && !$("bookOverlay").classList.contains("on")) toast(levelMsg, 3200);
+            }, 500);
           }
           S.combo++;
           S.bestCombo = Math.max(S.bestCombo, S.combo);
@@ -862,8 +896,7 @@
           else if (pct > 0.6) toast(c.name + " amou! Gorjeta cheia 😍");
           else if (pct < 0.25) toast("Ufa! " + c.name + " quase foi embora 😅");
 
-          var servedC = c;
-          setTimeout(function () { removeCustomer(servedC, "served"); }, 180);
+          scheduleRemove(c, "served", 180);
           S.cup = [];
           renderAll();
           /* Depois do renderAll: ele reconstrói os botões da fila, então a
@@ -937,7 +970,7 @@
             if (c.patience <= 0 && !c._leaving) {
               c._leaving = true;
               if (c.el) c.el.classList.add("leaving");
-              (function (cc) { setTimeout(function () { removeCustomer(cc, "left"); }, 220); })(c);
+              scheduleRemove(c, "left", 220);
             }
           }
           updateBars();
