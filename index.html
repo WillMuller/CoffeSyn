@@ -426,7 +426,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: chegou a <strong>Menta</strong>! No nível 4, o <strong>Mocha Menta</strong> entra no cardápio — confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 5, o <strong>Latte Menta 🌿</strong> entra no cardápio — espresso, leite, espuma e o toque de menta por cima. Confira no Livro de Receitas! E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -494,8 +494,9 @@
           { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
           { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
-          { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], isNew: true, minLevel: 4 },
+          { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
+          { name: "Latte Menta",       steps: ["espresso", "leite", "espuma", "menta"], isNew: true, minLevel: 5 },
           { name: "Affogato",          steps: ["espresso", "sorvete"], isNew: true, minLevel: 6 },
           { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], isNew: true, minLevel: 6 },
           { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], isNew: true, minLevel: 7 }
@@ -871,6 +872,7 @@
                Livro, ele não aparece atrás da tela. */
             var levelMsg =
               newLevel === 4 ? "Nível 4! Receita nova no cardápio: Mocha Menta 🌿" :
+              newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa e Latte Menta 🌿" :
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥" :
               newLevel > 7 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
