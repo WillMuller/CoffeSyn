@@ -426,7 +426,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 5, o <strong>Latte Menta 🌿</strong> entra no cardápio — espresso, leite, espuma e o toque de menta por cima. Confira no Livro de Receitas! E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 6, o <strong>Mocha Avelã 🌰</strong> entra no cardápio — espresso, chocolate, caramelo, leite e chantilly por cima. Confira no Livro de Receitas! E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -499,6 +499,7 @@
           { name: "Latte Menta",       steps: ["espresso", "leite", "espuma", "menta"], isNew: true, minLevel: 5 },
           { name: "Affogato",          steps: ["espresso", "sorvete"], isNew: true, minLevel: 6 },
           { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], isNew: true, minLevel: 6 },
+          { name: "Mocha Avelã",       steps: ["espresso", "chocolate", "caramelo", "leite", "chantilly"], isNew: true, minLevel: 6 },
           { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], isNew: true, minLevel: 7 }
         ];
 
@@ -873,7 +874,7 @@
             var levelMsg =
               newLevel === 4 ? "Nível 4! Receita nova no cardápio: Mocha Menta 🌿" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa e Latte Menta 🌿" :
-              newLevel === 6 ? "Nível 6! Novas receitas: Affogato e Caramel Macchiato — e a fila acelera! 🔥" :
+              newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7 — o mais difícil! Mocha Gelado liberado, paciência no limite! 🧊🔥" :
               newLevel > 7 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
             if (levelMsg) setTimeout(function () {
