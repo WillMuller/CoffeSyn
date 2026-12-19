@@ -434,7 +434,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 8, o <strong>Barista Supremo 👑</strong> entra no cardápio — a primeira receita de <strong>6 passos</strong> da casa! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 9, o <strong>Mocha Menta Supremo 🧊</strong> entra no cardápio — <strong>6 passos gelados</strong>, do espresso ao chantilly! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -510,8 +510,9 @@
           { name: "Mocha Avelã",       steps: ["espresso", "chocolate", "caramelo", "leite", "chantilly"], minLevel: 6 },
           { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], minLevel: 7 },
           { name: "Mocha Menta Gelado", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo"], minLevel: 7 },
-          /* Novidade: a primeira receita de 6 passos, só no nível 8. */
-          { name: "Barista Supremo", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "chantilly"], isNew: true, minLevel: 8 }
+          { name: "Barista Supremo", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "chantilly"], minLevel: 8 },
+          /* Novidade: 6 passos gelados, só no nível 9. */
+          { name: "Mocha Menta Supremo", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo", "chantilly"], isNew: true, minLevel: 9 }
         ];
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
@@ -899,8 +900,9 @@
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa e Latte Menta 🌿" :
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
-              newLevel === 8 ? "Nível 8 — o topo da casa! Barista Supremo liberado: 6 passos, sem errar! 👑" :
-              newLevel > 8 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
+              newLevel === 8 ? "Nível 8! Barista Supremo liberado: 6 passos, sem errar! 👑" :
+              newLevel === 9 ? "Nível 9 — o topo da casa! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
+              newLevel > 9 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
             if (levelMsg) setTimeout(function () {
               if (S.running && !S.paused && !S.over && !$("bookOverlay").classList.contains("on")) toast(levelMsg, 3200);
             }, 500);
