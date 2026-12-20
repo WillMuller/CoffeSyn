@@ -434,7 +434,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 9, o <strong>Mocha Menta Supremo 🧊</strong> entra no cardápio — <strong>6 passos gelados</strong>, do espresso ao chantilly! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 10, o <strong>Supremo da Casa 👑</strong> entra no cardápio — <strong>6 passos</strong> e, atenção, ele <strong>não começa pelo espresso</strong>! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -511,8 +511,10 @@
           { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], minLevel: 7 },
           { name: "Mocha Menta Gelado", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo"], minLevel: 7 },
           { name: "Barista Supremo", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "chantilly"], minLevel: 8 },
-          /* Novidade: 6 passos gelados, só no nível 9. */
-          { name: "Mocha Menta Supremo", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo", "chantilly"], isNew: true, minLevel: 9 }
+          { name: "Mocha Menta Supremo", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo", "chantilly"], minLevel: 9 },
+          /* Novidade: 6 passos que NÃO começam pelo espresso — leite
+             vaporizado primeiro, igual ao Macchiato. Só no nível 10. */
+          { name: "Supremo da Casa", steps: ["leiteVap", "espresso", "chocolate", "calda", "espuma", "chantilly"], isNew: true, minLevel: 10 }
         ];
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
@@ -524,7 +526,7 @@
           running: false, paused: false, over: false,
           score: 0, served: 0, combo: 0, bestCombo: 0, hearts: 3,
           customers: [], selectedId: null, cup: [],
-          nextId: 1, elapsed: 0, spawnTimer: 0, rushUntil: -1, nextRushAt: 40,
+          nextId: 1, runId: 0, elapsed: 0, spawnTimer: 0, rushUntil: -1, nextRushAt: 40,
           bestScore: 0, sound: true, lastTick: 0
         };
 
@@ -735,6 +737,9 @@
               /* S.over: atrás da tela de fim de turno, o teclado ainda alcança
                  os clientes — selecionar um deles ali não faz sentido. */
               if (!S.running || S.paused || S.over) return;
+              /* Quem já foi servido ou está indo embora não entra na bancada:
+                 selecionar um deles travava os ingredientes até a remoção. */
+              if (c._done || c._leaving) return;
               if (S.selectedId !== c.id) { S.selectedId = c.id; S.cup = []; sndTap(); renderAll(); }
             });
             c.el = btn;
@@ -843,7 +848,7 @@
           /* Nunca passar do tamanho da receita: antes dava pra encher a
              xícara além do pedido e o jogo quebrava ao conferir os passos. */
           if (S.cup.length >= c.recipe.steps.length) {
-            toast(cupStatus().match ? "Xícara completa! Sirva ☕ ou jogue fora pra recomeçar" : "Xícara completa, mas fora da ordem — jogue fora e recomece");
+            toast(cupStatus().match ? "Xícara completa! Sirva ☕ ou jogue fora pra recomeçar" : "Xícara completa, mas fora da ordem — desfaça ou jogue fora");
             sndBad(); return;
           }
           if (S.cup.length >= 6) { toast("A xícara já está cheia!"); return; }
@@ -901,8 +906,9 @@
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
               newLevel === 8 ? "Nível 8! Barista Supremo liberado: 6 passos, sem errar! 👑" :
-              newLevel === 9 ? "Nível 9 — o topo da casa! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
-              newLevel > 9 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
+              newLevel === 9 ? "Nível 9! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
+              newLevel === 10 ? "Nível 10 — o topo da casa! Supremo da Casa liberado: 6 passos, sem começar pelo espresso! 👑" :
+              newLevel > 10 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
             if (levelMsg) setTimeout(function () {
               if (S.running && !S.paused && !S.over && !$("bookOverlay").classList.contains("on")) toast(levelMsg, 3200);
             }, 500);
@@ -1008,6 +1014,7 @@
 
         /* ---------------- Flow ---------------- */
         function startGame() {
+          S.runId++;
           S.running = true; S.paused = false; S.over = false;
           S.score = 0; S.served = 0; S.combo = 0; S.bestCombo = 0; S.hearts = 3;
           S.customers = []; S.selectedId = null; S.cup = [];
@@ -1026,7 +1033,10 @@
           $("rushBanner").classList.remove("on");
           ac();
           spawnCustomer();
-          setTimeout(function () { if (S.running && !S.over && !S.paused) spawnCustomer(); }, 900);
+          /* runId: reiniciar rápido não deixa o cliente agendado do turno
+             anterior nascer no turno novo (fila começava cheia). */
+          var run = S.runId;
+          setTimeout(function () { if (S.runId === run && S.running && !S.over && !S.paused) spawnCustomer(); }, 900);
           S.spawnTimer = 2.4;
           renderAll();
           startLoop();
@@ -1054,7 +1064,10 @@
             S.served >= 10 ? "Bom turno! Com mais prática, ninguém espera na sua fila." :
             "A fila andou mais rápido que você dessa vez. Bora tentar de novo?") +
             (level() > 1 ? " Você chegou ao nível " + level() + "." : "");
-          setTimeout(function () { $("overOverlay").classList.add("on"); }, 450);
+          /* Se um turno novo já começou nesse meio-tempo (teclado), a tela
+             de fim de turno não pode abrir por cima dele. */
+          var run = S.runId;
+          setTimeout(function () { if (S.over && S.runId === run) $("overOverlay").classList.add("on"); }, 450);
         }
 
         function togglePause(force) {
