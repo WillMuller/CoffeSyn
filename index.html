@@ -324,7 +324,7 @@
       .book-steps .arrow { color: var(--ink-soft); font-weight: 800; font-size: .8rem; }
       .btn-book-secondary { background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); width: 100%; margin-top: 8px; font-size: .95rem; }
       .btn-close-book { background: linear-gradient(145deg, var(--amber), var(--copper)); color: #fff8ec; width: 100%; font-size: 1.05rem; box-shadow: 0 10px 22px rgba(224,138,30,.35); }
-      /* Revisão noturna: com 13 receitas, o botão de fechar caía no fim da
+      /* Revisão noturna: com o livro cheio de receitas, o botão de fechar caía no fim da
          rolagem da folha e sumia da tela no celular. Fixo no rodapé da
          folha, ele fica sempre visível enquanto o livro é rolado. */
       .sheet.book-sheet .btn-close-book {
@@ -434,7 +434,7 @@
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 10, o <strong>Supremo da Casa 👑</strong> entra no cardápio — <strong>6 passos</strong> e, atenção, ele <strong>não começa pelo espresso</strong>! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 11, a <strong>Lenda da Casa 🏆</strong> entra no cardápio — a primeira receita de <strong>7 passos</strong>, com <strong>sorvete de baunilha</strong> antes do chantilly! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
       </div>
     </div>
 
@@ -512,9 +512,12 @@
           { name: "Mocha Menta Gelado", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo"], minLevel: 7 },
           { name: "Barista Supremo", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "chantilly"], minLevel: 8 },
           { name: "Mocha Menta Supremo", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo", "chantilly"], minLevel: 9 },
-          /* Novidade: 6 passos que NÃO começam pelo espresso — leite
+          /* 6 passos que NÃO começam pelo espresso — leite
              vaporizado primeiro, igual ao Macchiato. Só no nível 10. */
-          { name: "Supremo da Casa", steps: ["leiteVap", "espresso", "chocolate", "calda", "espuma", "chantilly"], isNew: true, minLevel: 10 }
+          { name: "Supremo da Casa", steps: ["leiteVap", "espresso", "chocolate", "calda", "espuma", "chantilly"], minLevel: 10 },
+          /* Novidade: a primeira receita de 7 passos — sorvete de baunilha
+             entre a espuma e o chantilly. Só no nível 11. */
+          { name: "Lenda da Casa", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "sorvete", "chantilly"], isNew: true, minLevel: 11 }
         ];
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
@@ -851,7 +854,9 @@
             toast(cupStatus().match ? "Xícara completa! Sirva ☕ ou jogue fora pra recomeçar" : "Xícara completa, mas fora da ordem — desfaça ou jogue fora");
             sndBad(); return;
           }
-          if (S.cup.length >= 6) { toast("A xícara já está cheia!"); return; }
+          /* Teto da xícara acompanha a receita mais longa (Lenda da Casa,
+             7 passos): com o teto antigo de 6, ela nunca podia ser servida. */
+          if (S.cup.length >= 7) { toast("A xícara já está cheia!"); return; }
           ac();
           S.cup.push(key);
           var i = S.cup.length - 1;
@@ -907,8 +912,9 @@
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
               newLevel === 8 ? "Nível 8! Barista Supremo liberado: 6 passos, sem errar! 👑" :
               newLevel === 9 ? "Nível 9! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
-              newLevel === 10 ? "Nível 10 — o topo da casa! Supremo da Casa liberado: 6 passos, sem começar pelo espresso! 👑" :
-              newLevel > 10 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
+              newLevel === 10 ? "Nível 10! Supremo da Casa liberado: 6 passos, sem começar pelo espresso! 👑" :
+              newLevel === 11 ? "Nível 11 — o topo da casa! Lenda da Casa liberada: 7 passos, com sorvete de baunilha! 🏆" :
+              newLevel > 11 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
             if (levelMsg) setTimeout(function () {
               if (S.running && !S.paused && !S.over && !$("bookOverlay").classList.contains("on")) toast(levelMsg, 3200);
             }, 500);
