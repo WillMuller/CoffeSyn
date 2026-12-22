@@ -102,6 +102,7 @@
       }
       .icon-btn svg { width: 20px; height: 20px; }
       .icon-btn:active { transform: scale(.94); }
+      .icon-btn:disabled { opacity: .38; cursor: not-allowed; }
 
       /* ---------- Rush banner ---------- */
       .rush {
@@ -429,12 +430,12 @@
         <div class="howto">
           <div><span class="n">1</span><span>Toque num cliente da fila pra ver o pedido dele.</span></div>
           <div><span class="n">2</span><span>Toque nos ingredientes na mesma ordem da receita pra montar a xícara.</span></div>
-          <div><span class="n">3</span><span>Aperte <strong>Servir</strong>. Quanto mais rápido, maior a gorjeta — e acertos seguidos aumentam seu combo.</span></div>
+          <div><span class="n">3</span><span>Aperte <strong>Servir</strong>. Quanto mais rápido, maior a gorjeta — servindo com a paciência a partir de 75%, você ganha a <strong>gorjeta relâmpago ⚡ de +25</strong>. Acertos seguidos aumentam seu combo.</span></div>
           <div><span class="n">4</span><span>Errou um ingrediente? Aperte <strong>Desfazer</strong> pra tirar só o último — ou jogue fora e recomece. Se 3 clientes forem embora, o turno acaba.</span></div>
         </div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: no nível 11, a <strong>Lenda da Casa 🏆</strong> entra no cardápio — a primeira receita de <strong>7 passos</strong>, com <strong>sorvete de baunilha</strong> antes do chantilly! Confira no Livro de Receitas. E o <strong>Cliente VIP ⭐</strong> continua pagando <strong>pontos em dobro</strong>!</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: a <strong>Obra-Prima do Barista 🎨</strong> (7 passos, nível 12 — o novo topo da casa)! A <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong>, a <strong>Lenda da Casa 🏆</strong> (nível 11) e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
@@ -478,7 +479,7 @@
         /* ---------------- Data ---------------- */
         var INGREDIENTS = {
           espresso:  { name: "Espresso",  short: "café",     color: "#4a2a16", textLight: false },
-          leite:     { name: "Leite",     short: "leite",    color: "#f1dfC4", textLight: true },
+          leite:     { name: "Leite",     short: "leite",    color: "#f1dfc4", textLight: true },
           espuma:    { name: "Espuma",    short: "espuma",   color: "#fdf6ea", textLight: true },
           chocolate: { name: "Chocolate", short: "choc.",    color: "#7a4326", textLight: false },
           caramelo:  { name: "Caramelo",  short: "caramelo", color: "#e0952a", textLight: false },
@@ -490,7 +491,6 @@
           gelo:      { name: "Gelo", short: "gelo", color: "#aee3f5", textLight: true },
           menta:     { name: "Menta",     short: "menta",    color: "#3fae7a", textLight: false }
         };
-        INGREDIENTS.leite.color = "#f1dfc4";
 
         var RECIPES = [
           { name: "Espresso",          steps: ["espresso"],                          minLevel: 1 },
@@ -515,10 +515,17 @@
           /* 6 passos que NÃO começam pelo espresso — leite
              vaporizado primeiro, igual ao Macchiato. Só no nível 10. */
           { name: "Supremo da Casa", steps: ["leiteVap", "espresso", "chocolate", "calda", "espuma", "chantilly"], minLevel: 10 },
-          /* Novidade: a primeira receita de 7 passos — sorvete de baunilha
+          /* A primeira receita de 7 passos — sorvete de baunilha
              entre a espuma e o chantilly. Só no nível 11. */
-          { name: "Lenda da Casa", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "sorvete", "chantilly"], isNew: true, minLevel: 11 }
+          { name: "Lenda da Casa", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "sorvete", "chantilly"], minLevel: 11 },
+          /* Novidade: 7 passos começando pelo leite vaporizado, com calda
+             de caramelo e sorvete de baunilha antes da espuma. Só no nível 12. */
+          { name: "Obra-Prima do Barista", steps: ["leiteVap", "espresso", "chocolate", "calda", "sorvete", "espuma", "chantilly"], isNew: true, minLevel: 12 }
         ];
+
+        /* Teto da xícara acompanha a receita mais longa do cardápio: com o
+           teto fixo antigo, receita nova mais longa nunca podia ser servida. */
+        var MAX_STEPS = Math.max.apply(null, RECIPES.map(function (r) { return r.steps.length; }));
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
         var AVATAR_COLORS = ["#c65b2e", "#2e7d9e", "#7a4fa3", "#2e9e5b", "#d93a6b", "#3a6bd9", "#b96a0d", "#0f8a7d", "#8a5a2b", "#5b6abf"];
@@ -581,15 +588,23 @@
         }
         function fmt(n) { return n.toLocaleString("pt-BR"); }
         function fmtMult(m) {
-          /* Revisão noturna: toFixed(1) arredondava o multiplicador pra baixo
-             (1.15 virava "×1,1", 1.45 virava "×1,4") por causa da representação
-             binária — o placar mostrava um combo menor que o usado nos pontos.
-             Arredonda meio-pra-cima antes de formatar. */
-          var r = Math.round((m + 1e-9) * 10) / 10;
-          return "×" + r.toFixed(1).replace(".", ",");
+          /* Mostra o multiplicador exato usado nos pontos, com até duas
+             casas: com uma casa só, ×1,15 aparecia como ×1,2 e o placar
+             prometia mais do que o cálculo entregava. */
+          var r = Math.round(m * 100) / 100;
+          return "×" + r.toFixed(2).replace(/0$/, "").replace(".", ",");
         }
         function selected() {
           for (var i = 0; i < S.customers.length; i++) if (S.customers[i].id === S.selectedId) return S.customers[i];
+          return null;
+        }
+        /* Próximo cliente atendível da fila, pulando quem já foi servido ou
+           está indo embora — selecionar um deles trava a bancada. */
+        function pickNext(except) {
+          for (var i = 0; i < S.customers.length; i++) {
+            var c = S.customers[i];
+            if (c !== except && !c._leaving && !c._done) return c;
+          }
           return null;
         }
         function isRush() { return S.elapsed < S.rushUntil; }
@@ -649,13 +664,7 @@
           if (idx === -1) return;
           S.customers.splice(idx, 1);
           if (S.selectedId === c.id) {
-            /* Pula quem já está saindo ou foi servido: selecionar um deles
-               deixava a bancada travada (ingredientes não respondem) até
-               a remoção dele terminar. */
-            var next = null;
-            for (var i = 0; i < S.customers.length; i++) {
-              if (!S.customers[i]._leaving && !S.customers[i]._done) { next = S.customers[i]; break; }
-            }
+            var next = pickNext(null);
             S.selectedId = next ? next.id : null;
             S.cup = [];
           }
@@ -749,12 +758,20 @@
             queueEl.appendChild(btn);
           });
           if (focusId) {
-            var back = queueEl.querySelector('[data-id="' + focusId + '"]');
+            /* Se o cliente focado foi servido ou foi embora, o foco vai pro
+               primeiro da fila em vez de cair pra página inteira. */
+            var back = queueEl.querySelector('[data-id="' + focusId + '"]') ||
+              queueEl.querySelector(".customer[data-id]");
             if (back) back.focus({ preventScroll: true });
           }
         }
 
         function renderCup() {
+          /* Servir/Desfazer/Jogar fora desativam logo depois do uso e, com
+             o foco neles, o teclado perdia o lugar (foco caía pra página).
+             Guarda quem estava focado pra devolver o foco no fim. */
+          var ae = document.activeElement;
+          var focusedAction = (ae === serveBtn || ae === $("btnUndo") || ae === $("btnTrash")) ? ae : null;
           var c = selected();
           $("cupWrap").classList.toggle("has-drink", S.cup.length > 0);
           cupEl.innerHTML = "";
@@ -802,12 +819,23 @@
           var status = cupStatus();
           matchEl.textContent = status.msg;
           matchEl.className = "match-note " + status.cls;
-          serveBtn.disabled = !(c && status.match && S.cup.length === c.recipe.steps.length);
+          /* Servir/Desfazer só acendem com cliente atendível e jogo rodando:
+             antes o Servir brilhava "pronto" pra cliente já servido ou indo
+             embora, e atrás das telas de pausa/fim de turno. */
+          var canAct = !!(c && !c._done && !c._leaving && S.running && !S.paused && !S.over);
+          serveBtn.disabled = !(canAct && status.match && S.cup.length === c.recipe.steps.length);
           serveBtn.classList.toggle("ready", !serveBtn.disabled);
           serveBtn.textContent = c ? ("Servir pra " + c.name + " ☕") : "Servir ☕";
-          $("btnUndo").disabled = !(c && S.cup.length && !c._done && !c._leaving);
+          $("btnUndo").disabled = !(canAct && S.cup.length);
           /* Igual ao Desfazer: sem nada na xícara, Jogar fora desativa. */
-          $("btnTrash").disabled = !S.cup.length;
+          $("btnTrash").disabled = !(S.cup.length && S.running && !S.paused && !S.over);
+          /* Pausar só existe com o turno rodando: antes de começar e depois
+             do fim ele ficava aceso, alcançável pelo teclado, sem fazer nada. */
+          $("btnPause").disabled = !S.running || S.over;
+          if (focusedAction && focusedAction.disabled) {
+            var firstIng = document.querySelector(".ing-btn");
+            if (firstIng) firstIng.focus({ preventScroll: true });
+          }
         }
 
         function cupStatus() {
@@ -815,7 +843,7 @@
           if (!c) return { match: false, msg: "", cls: "" };
           if (!S.cup.length) return { match: false, msg: "Monte na ordem da receita 👆", cls: "" };
           if (S.cup.length > c.recipe.steps.length) {
-            return { match: false, msg: "A xícara passou do pedido. Jogue fora e recomece.", cls: "bad" };
+            return { match: false, msg: "A xícara passou do pedido. Desfaça ou jogue fora e recomece.", cls: "bad" };
           }
           for (var i = 0; i < S.cup.length; i++) {
             if (S.cup[i] !== c.recipe.steps[i]) {
@@ -854,9 +882,7 @@
             toast(cupStatus().match ? "Xícara completa! Sirva ☕ ou jogue fora pra recomeçar" : "Xícara completa, mas fora da ordem — desfaça ou jogue fora");
             sndBad(); return;
           }
-          /* Teto da xícara acompanha a receita mais longa (Lenda da Casa,
-             7 passos): com o teto antigo de 6, ela nunca podia ser servida. */
-          if (S.cup.length >= 7) { toast("A xícara já está cheia!"); return; }
+          if (S.cup.length >= MAX_STEPS) { toast("A xícara já está cheia!"); return; }
           ac();
           S.cup.push(key);
           var i = S.cup.length - 1;
@@ -893,7 +919,10 @@
           var pct = Math.max(0, c.patience / c.maxPatience);
           var base = 40 + c.recipe.steps.length * 15;
           var tip = Math.round(pct * 60);
-          var pts = Math.round((base + tip) * comboMult());
+          /* Novidade: gorjeta relâmpago — servir com a paciência ainda
+             acima de 75% rende +25 pontos na hora (o VIP dobra tudo). */
+          var flash = pct >= 0.75;
+          var pts = Math.round((base + tip) * comboMult()) + (flash ? 25 : 0);
           if (c.vip) pts *= 2;
           var prevLevel = level();
           S.score += pts;
@@ -913,11 +942,21 @@
               newLevel === 8 ? "Nível 8! Barista Supremo liberado: 6 passos, sem errar! 👑" :
               newLevel === 9 ? "Nível 9! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
               newLevel === 10 ? "Nível 10! Supremo da Casa liberado: 6 passos, sem começar pelo espresso! 👑" :
-              newLevel === 11 ? "Nível 11 — o topo da casa! Lenda da Casa liberada: 7 passos, com sorvete de baunilha! 🏆" :
-              newLevel > 11 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
-            if (levelMsg) setTimeout(function () {
-              if (S.running && !S.paused && !S.over && !$("bookOverlay").classList.contains("on")) toast(levelMsg, 3200);
-            }, 500);
+              newLevel === 11 ? "Nível 11! Lenda da Casa liberada: 7 passos, com sorvete de baunilha! 🏆" :
+              newLevel === 12 ? "Nível 12 — o topo da casa! Obra-Prima do Barista liberada: 7 passos, do leite vaporizado ao chantilly! 🎨" :
+              newLevel > 12 ? "Nível " + newLevel + "! Ritmo máximo da casa ⚡" : null;
+            if (levelMsg) {
+              /* Se o jogador pausar ou abrir o Livro nesse meio-tempo, o
+                 aviso espera a volta em vez de sumir atrás da tela — mas
+                 não atravessa pro turno seguinte. */
+              var runAtLevel = S.runId, levelTries = 0;
+              var showLevelToast = function () {
+                if (S.runId !== runAtLevel || S.over) return;
+                if (S.running && !S.paused && !$("bookOverlay").classList.contains("on")) { toast(levelMsg, 3200); return; }
+                if (++levelTries <= 75) setTimeout(showLevelToast, 400);
+              };
+              setTimeout(showLevelToast, 500);
+            }
           }
           S.combo++;
           S.bestCombo = Math.max(S.bestCombo, S.combo);
@@ -926,7 +965,7 @@
           var rect = serveBtn.getBoundingClientRect();
           var fl = document.createElement("div");
           fl.className = "float-score";
-          fl.textContent = "+" + pts;
+          fl.textContent = "+" + pts + (flash ? " ⚡" : "");
           fl.style.left = (rect.left + rect.width / 2 - 24) + "px";
           fl.style.top = (rect.top - 14) + "px";
           document.body.appendChild(fl);
@@ -934,10 +973,16 @@
 
           if (S.combo > 0 && S.combo % 5 === 0) toast("Combo de " + S.combo + " acertos seguidos! 🔥 Multiplicador " + fmtMult(comboMult()), 2600);
           else if (c.vip) toast("Cliente VIP servido! Pontos em dobro ⭐");
+          else if (flash) toast("Serviço relâmpago! ⚡ +25 de bônus — " + c.name + " nem esperou 😍", 2400);
           else if (pct > 0.6) toast(c.name + " amou! Gorjeta cheia 😍");
           else if (pct < 0.25) toast("Ufa! " + c.name + " quase foi embora 😅");
 
           scheduleRemove(c, "served", 180);
+          /* A bancada passa pro próximo cliente na hora: antes ela ficava
+             presa no cliente servido até a remoção e os toques rápidos no
+             próximo ingrediente se perdiam em silêncio. */
+          var nextCust = pickNext(c);
+          S.selectedId = nextCust ? nextCust.id : null;
           S.cup = [];
           renderAll();
           /* Depois do renderAll: ele reconstrói os botões da fila, então a
@@ -1011,6 +1056,14 @@
             if (c.patience <= 0 && !c._leaving) {
               c._leaving = true;
               if (c.el) c.el.classList.add("leaving");
+              /* Se era o cliente da bancada, ela passa pro próximo na hora
+                 em vez de travar os ingredientes até a remoção terminar. */
+              if (S.selectedId === c.id) {
+                var nextUp = pickNext(c);
+                S.selectedId = nextUp ? nextUp.id : null;
+                S.cup = [];
+                renderQueue(); renderCup();
+              }
               scheduleRemove(c, "left", 220);
             }
           }
@@ -1040,9 +1093,16 @@
           ac();
           spawnCustomer();
           /* runId: reiniciar rápido não deixa o cliente agendado do turno
-             anterior nascer no turno novo (fila começava cheia). */
+             anterior nascer no turno novo (fila começava cheia). Se o
+             jogador pausar logo no começo, ele espera a volta em vez de
+             nunca nascer. */
           var run = S.runId;
-          setTimeout(function () { if (S.runId === run && S.running && !S.over && !S.paused) spawnCustomer(); }, 900);
+          var spawnSecond = function () {
+            if (S.runId !== run || !S.running || S.over) return;
+            if (S.paused) { setTimeout(spawnSecond, 300); return; }
+            spawnCustomer();
+          };
+          setTimeout(spawnSecond, 900);
           S.spawnTimer = 2.4;
           renderAll();
           startLoop();
@@ -1083,6 +1143,7 @@
              dava pra despausar e a paciência corria enquanto lia o livro. */
           if ($("bookOverlay").classList.contains("on")) return;
           S.paused = typeof force === "boolean" ? force : !S.paused;
+          renderCup();
           if (S.paused) {
             $("startOverlay").querySelector("h2").innerHTML = "Jogo pausado";
             $("startOverlay").querySelector("p").textContent = "Respira, toma um gole do seu próprio café e volta quando estiver pronto.";
@@ -1118,12 +1179,14 @@
         function openBook() {
           buildRecipeBook();
           if (S.running && !S.over && !S.paused) { S.paused = true; bookAutoPaused = true; }
+          renderCup();
           $("bookOverlay").classList.add("on");
           if (S.sound) sndTap();
         }
         function closeBook() {
           $("bookOverlay").classList.remove("on");
           if (bookAutoPaused) { S.paused = false; bookAutoPaused = false; }
+          renderCup();
         }
 
         /* ---------------- Events ---------------- */
