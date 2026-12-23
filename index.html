@@ -230,7 +230,7 @@
       .build-list h3 { margin: 0 0 7px; font-size: .68rem; letter-spacing: .11em; text-transform: uppercase; color: #c9ab8a; font-weight: 800; }
       .build-slots { display: grid; gap: 5px; }
       .slot {
-        display: flex; align-items: center; gap: 8px; font-size: .85rem; font-weight: 600;
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .85rem; font-weight: 600;
         background: rgba(255,246,232,.07); border: 1px dashed rgba(255,246,232,.22);
         border-radius: 10px; padding: 7px 10px; min-height: 36px;
       }
@@ -238,6 +238,10 @@
       .slot.filled { border-style: solid; background: rgba(255,246,232,.13); }
       .slot.wrong { border-color: var(--red); background: rgba(217,58,43,.22); animation: slotShake .3s ease; }
       .slot .ok { margin-left: auto; font-weight: 800; }
+      .slot-actual { color: #ff9a8a; font-size: .74rem; font-weight: 700; }
+      button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+      .kbd-hint { margin: 10px 2px 0; text-align: center; font-size: .72rem; font-weight: 600; color: #c9ab8a; line-height: 1.5; }
+      @media (hover: none) and (pointer: coarse) { .kbd-hint { display: none; } }
       @keyframes slotShake { 0%,100% { transform: translateX(0); } 30% { transform: translateX(-4px); } 70% { transform: translateX(4px); } }
       .match-note { font-size: .8rem; font-weight: 700; margin-top: 8px; min-height: 1.2rem; }
       .match-note.good { color: #7ddb9e; } .match-note.bad { color: #ff9a8a; }
@@ -274,8 +278,10 @@
       .btn-serve.ready { animation: serveGlow 1s ease-in-out infinite alternate; }
       @keyframes serveGlow { from { filter: brightness(1); } to { filter: brightness(1.15); } }
 
+      /* z-index abaixo das telas (50): pausar logo depois de servir
+         deixava o "+pontos" flutuando por cima da tela de pausa. */
       .float-score {
-        position: fixed; z-index: 60; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800;
+        position: fixed; z-index: 49; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800;
         font-size: 1.35rem; color: #ffb340; text-shadow: 0 2px 10px rgba(0,0,0,.5); pointer-events: none;
         animation: floatUp 1.1s ease-out forwards;
       }
@@ -335,7 +341,10 @@
 
       .toast {
         position: fixed; left: 50%; bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
-        transform: translate(-50%, 20px); z-index: 55; background: #241610; color: #ffe9c9;
+        /* Abaixo das telas de pausa/fim de turno (50), igual já acontecia
+           com o Livro: o aviso de "turno começou" cobria os botões da
+           tela de pausa quando o jogador pausava logo no início. */
+        transform: translate(-50%, 20px); z-index: 49; background: #241610; color: #ffe9c9;
         border: 1px solid rgba(255,246,232,.25); font-weight: 700; font-size: .9rem;
         padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: all .25s ease;
         box-shadow: var(--shadow); max-width: calc(100vw - 32px); text-align: center;
@@ -415,12 +424,13 @@
             </button>
             <button class="btn btn-serve" id="btnServe" type="button" disabled>Servir ☕</button>
           </div>
+          <p class="kbd-hint">Teclado: <strong>1–=</strong> ingredientes · <strong>Enter</strong> servir · <strong>Backspace</strong> desfazer · <strong>Delete</strong> jogar fora · <strong>↑↓</strong> trocar de cliente · <strong>P</strong> pausa · <strong>B</strong> receitas</p>
         </section>
       </main>
     </div>
 
     <!-- Start / pause overlay -->
-    <div class="overlay on" id="startOverlay">
+    <div class="overlay on" id="startOverlay" role="dialog" aria-modal="true" aria-label="Início e pausa do turno">
       <div class="sheet">
         <div class="big-cup" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9Z"/><path d="M17 10h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M7.5 2.8c0 1-1 1.2-1 2.2M11.5 2.8c0 1-1 1.2-1 2.2"/></svg>
@@ -433,14 +443,15 @@
           <div><span class="n">3</span><span>Aperte <strong>Servir</strong>. Quanto mais rápido, maior a gorjeta — servindo com a paciência a partir de 75%, você ganha a <strong>gorjeta relâmpago ⚡ de +25</strong>. Acertos seguidos aumentam seu combo.</span></div>
           <div><span class="n">4</span><span>Errou um ingrediente? Aperte <strong>Desfazer</strong> pra tirar só o último — ou jogue fora e recomece. Se 3 clientes forem embora, o turno acaba.</span></div>
         </div>
+        <div class="record-note" id="startProgress" style="display:none"></div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: a <strong>Obra-Prima do Barista 🎨</strong> (7 passos, nível 12 — o novo topo da casa)! A <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong>, a <strong>Lenda da Casa 🏆</strong> (nível 11) e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Café Vienense ☕</strong> (3 passos, nível 3 — espresso, chantilly e chocolate por cima, sem leite)! A <strong>Obra-Prima do Barista 🎨</strong> (nível 12), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
     <!-- Livro de Receitas overlay -->
-    <div class="overlay" id="bookOverlay">
+    <div class="overlay" id="bookOverlay" role="dialog" aria-modal="true" aria-label="Livro de Receitas">
       <div class="sheet book-sheet">
         <div class="big-cup" aria-hidden="true" style="margin:0 auto 8px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
@@ -453,7 +464,7 @@
     </div>
 
     <!-- Game over overlay -->
-    <div class="overlay" id="overOverlay">
+    <div class="overlay" id="overOverlay" role="dialog" aria-modal="true" aria-label="Fim do turno">
       <div class="sheet">
         <div class="big-cup" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13v6a5 5 0 0 1-5 5h-3a5 5 0 0 1-5-5V9Z"/><path d="M17 10h1.2a2.8 2.8 0 0 1 0 5.6H17"/><path d="M7.5 2.8c0 1-1 1.2-1 2.2M11.5 2.8c0 1-1 1.2-1 2.2"/></svg>
@@ -467,6 +478,7 @@
         </div>
         <p id="finalMsg">A fila andou mais rápido que você dessa vez. Bora tentar de novo?</p>
         <button class="btn btn-start" id="btnRestart" type="button">Jogar de novo ↻</button>
+        <button class="btn btn-book-secondary" id="btnBookOver" type="button">📖 Livro de Receitas</button>
       </div>
     </div>
 
@@ -501,6 +513,10 @@
           { name: "Mocha",             steps: ["espresso", "chocolate", "leite"],    minLevel: 2 },
           { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
           { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
+          /* Novidade: espresso com chantilly e chocolate por cima, sem
+             leite — o chantilly entra antes do chocolate, diferente do
+             Mocha Chantilly. Só no nível 3. */
+          { name: "Café Vienense",     steps: ["espresso", "chantilly", "chocolate"], isNew: true, minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
           { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
@@ -520,12 +536,15 @@
           { name: "Lenda da Casa", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "sorvete", "chantilly"], minLevel: 11 },
           /* Novidade: 7 passos começando pelo leite vaporizado, com calda
              de caramelo e sorvete de baunilha antes da espuma. Só no nível 12. */
-          { name: "Obra-Prima do Barista", steps: ["leiteVap", "espresso", "chocolate", "calda", "sorvete", "espuma", "chantilly"], isNew: true, minLevel: 12 }
+          { name: "Obra-Prima do Barista", steps: ["leiteVap", "espresso", "chocolate", "calda", "sorvete", "espuma", "chantilly"], minLevel: 12 }
         ];
 
         /* Teto da xícara acompanha a receita mais longa do cardápio: com o
            teto fixo antigo, receita nova mais longa nunca podia ser servida. */
         var MAX_STEPS = Math.max.apply(null, RECIPES.map(function (r) { return r.steps.length; }));
+        /* Teclas dos ingredientes, na mesma ordem dos botões da bancada. */
+        var ING_ORDER = Object.keys(INGREDIENTS);
+        var ING_KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "="];
 
         var NAMES = ["Ana", "Bruno", "Carla", "Diego", "Fernanda", "Gabriel", "Helena", "Igor", "Juliana", "Kaique", "Larissa", "Marcos", "Natália", "Otávio", "Paula", "Rafael", "Sofia", "Thiago", "Valentina", "Yuri"];
         var AVATAR_COLORS = ["#c65b2e", "#2e7d9e", "#7a4fa3", "#2e9e5b", "#d93a6b", "#3a6bd9", "#b96a0d", "#0f8a7d", "#8a5a2b", "#5b6abf"];
@@ -608,6 +627,15 @@
           return null;
         }
         function isRush() { return S.elapsed < S.rushUntil; }
+        /* Tela aberta por cima do jogo (o Livro abre por cima das outras).
+           Serve pra prender o Tab dentro dela e pra não devolver foco
+           pra botões escondidos atrás dela. */
+        function topOverlay() {
+          if ($("bookOverlay").classList.contains("on")) return $("bookOverlay");
+          if ($("overOverlay").classList.contains("on")) return $("overOverlay");
+          if ($("startOverlay").classList.contains("on")) return $("startOverlay");
+          return null;
+        }
         /* Quem foi servido sai apaixonado e quem desistiu sai triste:
            antes a carinha só olhava a paciência, então cliente servido
            com pouca paciência ia embora com cara de bravo. */
@@ -727,6 +755,7 @@
             btn.className = "customer" + (c.id === S.selectedId ? " selected" : "") + (pct <= 0.28 ? " crit" : "") + (c.vip ? " vip" : "") +
               (c._entered ? "" : " enter") + (c._leaving ? " leaving" : "") + (c._done ? " happy" : "");
             c._entered = true;
+            btn.setAttribute("aria-pressed", c.id === S.selectedId ? "true" : "false");
             btn.setAttribute("aria-label", "Pedido de " + c.name + (c.vip ? " (cliente VIP, pontos em dobro)" : "") + ": " + c.recipe.name);
             var chips = c.recipe.steps.map(function (s, i) {
               var ing = INGREDIENTS[s];
@@ -744,20 +773,19 @@
                 '<span class="cust-order-name">' + c.recipe.name + "</span></span>" +
                 '<span class="recipe">' + chips + "</span>" +
                 '<span class="patience' + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "") + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' +
-                '<span class="patience-label"><span>Paciência</span><span>' + Math.ceil(c.patience) + "s</span></span></span>";
+                '<span class="patience-label"><span>Paciência</span><span>' + Math.max(0, Math.ceil(c.patience)) + "s</span></span></span>";
             btn.addEventListener("click", function () {
               /* S.over: atrás da tela de fim de turno, o teclado ainda alcança
                  os clientes — selecionar um deles ali não faz sentido. */
               if (!S.running || S.paused || S.over) return;
               /* Quem já foi servido ou está indo embora não entra na bancada:
                  selecionar um deles travava os ingredientes até a remoção. */
-              if (c._done || c._leaving) return;
-              if (S.selectedId !== c.id) { S.selectedId = c.id; S.cup = []; sndTap(); renderAll(); }
+              selectCustomer(c, false);
             });
             c.el = btn;
             queueEl.appendChild(btn);
           });
-          if (focusId) {
+          if (focusId && !topOverlay()) {
             /* Se o cliente focado foi servido ou foi embora, o foco vai pro
                primeiro da fila em vez de cair pra página inteira. */
             var back = queueEl.querySelector('[data-id="' + focusId + '"]') ||
@@ -812,6 +840,7 @@
             div.className = "slot" + (filled ? " filled" : "") + (wrong ? " wrong" : "");
             div.innerHTML = '<span class="dot" style="background:' + (filled ? INGREDIENTS[S.cup[i]].color : "transparent") + '"></span>' +
               (i + 1) + ". " + ing.name +
+              (wrong ? '<span class="slot-actual">você pôs ' + INGREDIENTS[S.cup[i]].name + "</span>" : "") +
               (filled ? '<span class="ok">' + (wrong ? "✕" : "✓") + "</span>" : "");
             slotsEl.appendChild(div);
           });
@@ -831,8 +860,8 @@
           $("btnTrash").disabled = !(S.cup.length && S.running && !S.paused && !S.over);
           /* Pausar só existe com o turno rodando: antes de começar e depois
              do fim ele ficava aceso, alcançável pelo teclado, sem fazer nada. */
-          $("btnPause").disabled = !S.running || S.over;
-          if (focusedAction && focusedAction.disabled) {
+          $("btnPause").disabled = !S.running || S.over || S.paused;
+          if (focusedAction && focusedAction.disabled && !topOverlay()) {
             var firstIng = document.querySelector(".ing-btn");
             if (firstIng) firstIng.focus({ preventScroll: true });
           }
@@ -856,16 +885,33 @@
 
         function renderAll() { renderStats(); renderQueue(); renderCup(); }
 
+        /* Trocar de cliente descarta a xícara em montagem — avisa em vez
+           de sumir com os ingredientes em silêncio. */
+        function selectCustomer(c, announce) {
+          if (!c || c._done || c._leaving || S.selectedId === c.id) return;
+          var hadCup = S.cup.length > 0;
+          S.selectedId = c.id; S.cup = []; sndTap(); renderAll();
+          if (hadCup) toast("Xícara descartada ao trocar pra " + c.name, 1900);
+          else if (announce) toast("Atendendo " + c.name + ": " + c.recipe.name, 1600);
+        }
+        function cycleCustomer(dir) {
+          var list = S.customers.filter(function (c) { return !c._done && !c._leaving; });
+          if (list.length < 2) return;
+          var idx = -1;
+          list.forEach(function (c, i) { if (c.id === S.selectedId) idx = i; });
+          selectCustomer(list[(idx + dir + list.length) % list.length], true);
+        }
+
         /* ---------------- Actions ---------------- */
         function buildIngredientButtons() {
           var box = $("ingredients");
-          Object.keys(INGREDIENTS).forEach(function (key) {
+          ING_ORDER.forEach(function (key, i) {
             var ing = INGREDIENTS[key];
             var b = document.createElement("button");
             b.type = "button";
             b.className = "ing-btn";
-            b.innerHTML = '<span class="swatch" style="background:' + ing.color + '"></span>' + ing.name + "<small>adicionar</small>";
-            b.setAttribute("aria-label", "Adicionar " + ing.name);
+            b.innerHTML = '<span class="swatch" style="background:' + ing.color + '"></span>' + ing.name + "<small>adicionar · tecla " + ING_KEYS[i] + "</small>";
+            b.setAttribute("aria-label", "Adicionar " + ing.name + " (tecla " + ING_KEYS[i] + ")");
             b.addEventListener("click", function () { addIngredient(key); });
             box.appendChild(b);
           });
@@ -891,7 +937,8 @@
         }
 
         function trashCup() {
-          if (!S.running || S.paused || S.over || !S.cup.length) return;
+          if (!S.running || S.paused || S.over) return;
+          if (!S.cup.length) { toast("A xícara já está vazia ☕"); return; }
           S.cup = [];
           sndTrash();
           renderQueue(); renderCup();
@@ -901,7 +948,8 @@
            xícara. O custo é o tempo que a paciência continua correndo. */
         function undoLast() {
           var c = selected();
-          if (!S.running || S.paused || S.over || !c || c._done || c._leaving || !S.cup.length) return;
+          if (!S.running || S.paused || S.over || !c || c._done || c._leaving) return;
+          if (!S.cup.length) { toast("Nada pra desfazer"); return; }
           S.cup.pop();
           sndTap();
           renderQueue(); renderCup();
@@ -914,7 +962,12 @@
              dobro indevidos), ou servir quem já estava indo embora e ainda
              perder a vida. paused/over: o botão continua alcançável pelo
              teclado atrás das telas de pausa e de fim de turno. */
-          if (!S.running || S.paused || S.over || !c || c._done || c._leaving || serveBtn.disabled) return;
+          if (!S.running || S.paused || S.over || !c || c._done || c._leaving) return;
+          if (serveBtn.disabled) {
+            var st = cupStatus();
+            toast(st.msg || "Monte o pedido antes de servir ☕");
+            sndBad(); return;
+          }
           c._done = true;
           var pct = Math.max(0, c.patience / c.maxPatience);
           var base = 40 + c.recipe.steps.length * 15;
@@ -934,7 +987,7 @@
                Livro, ele não aparece atrás da tela. */
             var levelMsg =
               newLevel === 2 ? "Nível 2! Receitas novas no cardápio: Latte e Mocha ☕" :
-              newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino e Latte Caramelo 🍮" :
+              newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino, Latte Caramelo e Café Vienense 🍮" :
               newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly e Mocha Menta 🌿" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa e Latte Menta 🌿" :
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
@@ -1004,7 +1057,7 @@
             if (fill) fill.style.width = (pct * 100).toFixed(1) + "%";
             if (bar) bar.className = "patience" + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "");
             c.el.classList.toggle("crit", pct <= 0.28);
-            if (label) label.textContent = Math.ceil(c.patience) + "s";
+            if (label) label.textContent = Math.max(0, Math.ceil(c.patience)) + "s";
             if (moodEl) moodEl.textContent = moodFor(c, pct);
           });
         }
@@ -1072,7 +1125,18 @@
         }
 
         /* ---------------- Flow ---------------- */
-        function startGame() {
+        /* Progresso da sessão na tela inicial/pausa: turno atual e o
+           recorde da casa, sem precisar esperar o fim do turno. */
+        function updateStartProgress() {
+          var el = $("startProgress");
+          if (!el) return;
+          var parts = [];
+          if (S.paused) parts.push("Turno atual: " + fmt(S.score) + " pontos · " + S.served + " servidos · nível " + level());
+          if (S.bestScore > 0) parts.push("Recorde da casa: " + fmt(S.bestScore) + " pontos 🏆");
+          el.textContent = parts.join(" — ");
+          el.style.display = parts.length ? "" : "none";
+        }
+        function startGame(fromKeyboard) {
           S.runId++;
           S.running = true; S.paused = false; S.over = false;
           S.score = 0; S.served = 0; S.combo = 0; S.bestCombo = 0; S.hearts = 3;
@@ -1104,8 +1168,13 @@
           };
           setTimeout(spawnSecond, 900);
           S.spawnTimer = 2.4;
+          updateStartProgress();
           renderAll();
           startLoop();
+          if (fromKeyboard) {
+            var firstCard = queueEl.querySelector(".customer[data-id]");
+            if (firstCard) firstCard.focus({ preventScroll: true });
+          }
           toast("Turno começou! Atenda a fila ☕", 2000);
         }
 
@@ -1132,8 +1201,14 @@
             (level() > 1 ? " Você chegou ao nível " + level() + "." : "");
           /* Se um turno novo já começou nesse meio-tempo (teclado), a tela
              de fim de turno não pode abrir por cima dele. */
+          updateStartProgress();
           var run = S.runId;
-          setTimeout(function () { if (S.over && S.runId === run) $("overOverlay").classList.add("on"); }, 450);
+          setTimeout(function () {
+            if (S.over && S.runId === run) {
+              $("overOverlay").classList.add("on");
+              $("btnRestart").focus({ preventScroll: true });
+            }
+          }, 450);
         }
 
         function togglePause(force) {
@@ -1143,19 +1218,23 @@
              dava pra despausar e a paciência corria enquanto lia o livro. */
           if ($("bookOverlay").classList.contains("on")) return;
           S.paused = typeof force === "boolean" ? force : !S.paused;
+          updateStartProgress();
           renderCup();
           if (S.paused) {
             $("startOverlay").querySelector("h2").innerHTML = "Jogo pausado";
             $("startOverlay").querySelector("p").textContent = "Respira, toma um gole do seu próprio café e volta quando estiver pronto.";
             $("btnStart").textContent = "Continuar o turno ▶";
             $("startOverlay").classList.add("on");
+            $("btnStart").focus({ preventScroll: true });
           } else {
             $("startOverlay").classList.remove("on");
+            $("btnPause").focus({ preventScroll: true });
           }
         }
 
         /* ---------------- Livro de Receitas ---------------- */
         var bookAutoPaused = false;
+        var bookReturnFocus = null;
         function buildRecipeBook() {
           var list = $("bookList");
           if (!list) return;
@@ -1177,16 +1256,33 @@
           });
         }
         function openBook() {
+          if ($("bookOverlay").classList.contains("on")) return;
+          bookReturnFocus = document.activeElement;
           buildRecipeBook();
           if (S.running && !S.over && !S.paused) { S.paused = true; bookAutoPaused = true; }
           renderCup();
           $("bookOverlay").classList.add("on");
+          $("btnCloseBook").focus({ preventScroll: true });
           if (S.sound) sndTap();
         }
         function closeBook() {
+          if (!$("bookOverlay").classList.contains("on")) return;
           $("bookOverlay").classList.remove("on");
           if (bookAutoPaused) { S.paused = false; bookAutoPaused = false; }
           renderCup();
+          /* Volta o foco pra onde ele estava antes do Livro (ingrediente,
+             cliente ou botão da tela de pausa/fim), em vez de cair na página. */
+          var target = bookReturnFocus;
+          bookReturnFocus = null;
+          var ov = topOverlay();
+          if (target && document.contains(target) && !target.disabled && (!ov || ov.contains(target))) {
+            target.focus({ preventScroll: true });
+          } else if (ov) {
+            var firstBtn = ov.querySelector("button:not([disabled])");
+            if (firstBtn) firstBtn.focus({ preventScroll: true });
+          } else {
+            $("btnBook").focus({ preventScroll: true });
+          }
         }
 
         /* ---------------- Events ---------------- */
@@ -1197,15 +1293,17 @@
         $("btnTrash").addEventListener("click", trashCup);
         $("btnUndo").addEventListener("click", undoLast);
         serveBtn.addEventListener("click", serve);
-        $("btnStart").addEventListener("click", function () {
+        $("btnStart").addEventListener("click", function (e) {
           ac();
           if (S.paused) { togglePause(false); }
-          else startGame();
+          else startGame(e.detail === 0);
         });
-        $("btnRestart").addEventListener("click", startGame);
+        $("btnRestart").addEventListener("click", function (e) { startGame(e.detail === 0); });
         $("btnBook").addEventListener("click", openBook);
         var btnBookStart = $("btnBookStart");
         if (btnBookStart) btnBookStart.addEventListener("click", openBook);
+        var btnBookOver = $("btnBookOver");
+        if (btnBookOver) btnBookOver.addEventListener("click", openBook);
         $("btnCloseBook").addEventListener("click", closeBook);
         $("bookOverlay").addEventListener("click", function (e) { if (e.target === $("bookOverlay")) closeBook(); });
         $("btnPause").addEventListener("click", function () { togglePause(); });
@@ -1217,20 +1315,63 @@
           if (S.sound) sndTap();
         });
         document.addEventListener("keydown", function (e) {
-          if (e.key === "Backspace") {
-            if ($("bookOverlay").classList.contains("on")) return;
-            e.preventDefault();
-            undoLast();
+          if (e.metaKey || e.ctrlKey || e.altKey) return;
+          var bookOpen = $("bookOverlay").classList.contains("on");
+          if (e.key === "Tab") {
+            /* Prende o Tab dentro da tela aberta: sem isso, o teclado
+               alcançava ingredientes e clientes escondidos atrás dela. */
+            var ov = topOverlay();
+            if (!ov) return;
+            var btns = ov.querySelectorAll("button:not([disabled])");
+            if (!btns.length) return;
+            var first = btns[0], last = btns[btns.length - 1];
+            if (!ov.contains(document.activeElement)) {
+              e.preventDefault(); (e.shiftKey ? last : first).focus();
+            } else if (e.shiftKey && document.activeElement === first) {
+              e.preventDefault(); last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+              e.preventDefault(); first.focus();
+            }
             return;
           }
-          if (e.key !== "Escape") return;
-          if ($("bookOverlay").classList.contains("on")) closeBook();
-          else togglePause();
+          if (e.key === "Escape") {
+            if (bookOpen) closeBook();
+            else togglePause();
+            return;
+          }
+          var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+          if (bookOpen) {
+            if (k === "b") closeBook();
+            return;
+          }
+          if (k === "b") { openBook(); return; }
+          if (k === "p") { togglePause(); return; }
+          if (!S.running || S.paused || S.over) {
+            /* Enter fora de um botão começa/continua/reinicia o turno. */
+            if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON")) {
+              e.preventDefault(); ac();
+              if (S.paused) togglePause(false);
+              else if (S.over) startGame(true);
+              else if (!S.running) startGame(true);
+            }
+            return;
+          }
+          if (e.key === "Backspace") { e.preventDefault(); undoLast(); return; }
+          if (e.key === "Delete") { e.preventDefault(); trashCup(); return; }
+          if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); cycleCustomer(1); return; }
+          if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); cycleCustomer(-1); return; }
+          if (e.key === "Enter") {
+            if (e.target && e.target.tagName === "BUTTON") return;
+            e.preventDefault(); serve(); return;
+          }
+          var ingIdx = ING_KEYS.indexOf(e.key);
+          if (ingIdx >= 0) { e.preventDefault(); addIngredient(ING_ORDER[ingIdx]); }
         });
         document.addEventListener("visibilitychange", function () {
           if (document.hidden && S.running && !S.paused && !S.over) togglePause(true);
         });
 
+        updateStartProgress();
         renderAll();
       })();
     </script>
