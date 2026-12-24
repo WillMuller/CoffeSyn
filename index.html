@@ -446,7 +446,7 @@
         <div class="record-note" id="startProgress" style="display:none"></div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Café Vienense ☕</strong> (3 passos, nível 3 — espresso, chantilly e chocolate por cima, sem leite)! A <strong>Obra-Prima do Barista 🎨</strong> (nível 12), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Latte Dourado ✨</strong> (4 passos, nível 4 — leite vaporizado e caramelo antes do espresso, espuma por cima)! O <strong>Café Vienense ☕</strong> (nível 3), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
@@ -516,8 +516,11 @@
           /* Novidade: espresso com chantilly e chocolate por cima, sem
              leite — o chantilly entra antes do chocolate, diferente do
              Mocha Chantilly. Só no nível 3. */
-          { name: "Café Vienense",     steps: ["espresso", "chantilly", "chocolate"], isNew: true, minLevel: 3 },
+          { name: "Café Vienense",     steps: ["espresso", "chantilly", "chocolate"], minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
+          /* Novidade: leite vaporizado e caramelo antes do espresso, espuma
+             por cima — a ordem foge do padrão espresso-primeiro. Nível 4. */
+          { name: "Latte Dourado",     steps: ["leiteVap", "caramelo", "espresso", "espuma"], isNew: true, minLevel: 4 },
           { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
           { name: "Latte Menta",       steps: ["espresso", "leite", "espuma", "menta"], minLevel: 5 },
@@ -920,7 +923,12 @@
         function addIngredient(key) {
           if (!S.running || S.paused || S.over) return;
           var c = selected();
-          if (!c) { toast("Primeiro toque num cliente da fila 👈"); return; }
+          if (!c) {
+            /* Fila vazia (esperando o próximo chegar) não é o mesmo que
+               cliente esperando seleção: a mensagem acompanha a situação. */
+            toast(S.customers.length ? "Primeiro toque num cliente da fila 👈" : "Aguardando o próximo cliente chegar… ☕");
+            return;
+          }
           if (c._done || c._leaving) return;
           /* Nunca passar do tamanho da receita: antes dava pra encher a
              xícara além do pedido e o jogo quebrava ao conferir os passos. */
@@ -988,7 +996,7 @@
             var levelMsg =
               newLevel === 2 ? "Nível 2! Receitas novas no cardápio: Latte e Mocha ☕" :
               newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino, Latte Caramelo e Café Vienense 🍮" :
-              newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly e Mocha Menta 🌿" :
+              newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly, Mocha Menta e Latte Dourado ✨" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa e Latte Menta 🌿" :
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
@@ -1206,7 +1214,10 @@
           setTimeout(function () {
             if (S.over && S.runId === run) {
               $("overOverlay").classList.add("on");
-              $("btnRestart").focus({ preventScroll: true });
+              /* Com o Livro aberto por cima, o foco fica nele: roubar o foco
+                 pro botão escondido atrás quebrava a navegação por teclado.
+                 Ao fechar o Livro, o foco cai no primeiro botão daqui. */
+              if (!$("bookOverlay").classList.contains("on")) $("btnRestart").focus({ preventScroll: true });
             }
           }, 450);
         }
