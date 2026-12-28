@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- CoffeSyn Barista — Willian Muller (@WillMuller) -->
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
@@ -446,7 +447,7 @@
         <div class="record-note" id="startProgress" style="display:none"></div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Cappuccino Caramelo ✨</strong> (4 passos, nível 5 — espresso e caramelo, leite vaporizado e espuma por cima)! O <strong>Latte Dourado ✨</strong> (nível 4), o <strong>Café Vienense ☕</strong> (nível 3), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Mocha Caramelo ✨</strong> (4 passos, nível 4 — espresso, chocolate e caramelo, leite por cima)! O <strong>Cappuccino Caramelo ✨</strong> (nível 5), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
@@ -522,12 +523,15 @@
              por cima — a ordem foge do padrão espresso-primeiro. Nível 4. */
           { name: "Latte Dourado",     steps: ["leiteVap", "caramelo", "espresso", "espuma"], minLevel: 4 },
           { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], minLevel: 4 },
+          /* Novidade: chocolate e caramelo antes do leite — o passo a passo
+             do Mocha Avelã sem o chantilly, um nível de cada vez. Nível 4. */
+          { name: "Mocha Caramelo",    steps: ["espresso", "chocolate", "caramelo", "leite"], isNew: true, minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
           { name: "Latte Menta",       steps: ["espresso", "leite", "espuma", "menta"], minLevel: 5 },
           /* Novidade: espresso e caramelo, leite vaporizado e espuma por
              cima — diferente do Latte Caramelo, que leva leite comum.
              Só no nível 5. */
-          { name: "Cappuccino Caramelo", steps: ["espresso", "caramelo", "leiteVap", "espuma"], isNew: true, minLevel: 5 },
+          { name: "Cappuccino Caramelo", steps: ["espresso", "caramelo", "leiteVap", "espuma"], minLevel: 5 },
           { name: "Affogato",          steps: ["espresso", "sorvete"], minLevel: 6 },
           { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], minLevel: 6 },
           { name: "Mocha Avelã",       steps: ["espresso", "chocolate", "caramelo", "leite", "chantilly"], minLevel: 6 },
@@ -634,6 +638,17 @@
           return null;
         }
         function isRush() { return S.elapsed < S.rushUntil; }
+        /* Velocidade com que a paciência cai: o rush e os níveis 6/7+
+           aceleram o dreno, então o tempo real restante é a paciência
+           dividida por este fator. */
+        function drainFactor() {
+          var lv = level();
+          return (isRush() ? 1.35 : 1) * (lv >= 7 ? 1.28 : lv === 6 ? 1.16 : 1);
+        }
+        /* Segundos reais até o cliente ir embora. Antes o rótulo mostrava
+           a paciência crua: no rush (dreno 1,35×) ele prometia, por
+           exemplo, 28s quando restavam só uns 21s de verdade. */
+        function patienceSeconds(c) { return Math.max(0, Math.ceil(c.patience / drainFactor())); }
         /* Tela aberta por cima do jogo (o Livro abre por cima das outras).
            Serve pra prender o Tab dentro dela e pra não devolver foco
            pra botões escondidos atrás dela. */
@@ -780,7 +795,7 @@
                 '<span class="cust-order-name">' + c.recipe.name + "</span></span>" +
                 '<span class="recipe">' + chips + "</span>" +
                 '<span class="patience' + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "") + '"><i style="width:' + (pct * 100).toFixed(1) + '%"></i></span>' +
-                '<span class="patience-label"><span>Paciência</span><span>' + Math.max(0, Math.ceil(c.patience)) + "s</span></span></span>";
+                '<span class="patience-label"><span>Paciência</span><span>' + patienceSeconds(c) + "s</span></span></span>";
             btn.addEventListener("click", function () {
               /* S.over: atrás da tela de fim de turno, o teclado ainda alcança
                  os clientes — selecionar um deles ali não faz sentido. */
@@ -1000,7 +1015,7 @@
             var levelMsg =
               newLevel === 2 ? "Nível 2! Receitas novas no cardápio: Latte e Mocha ☕" :
               newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino, Latte Caramelo e Café Vienense 🍮" :
-              newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly, Mocha Menta e Latte Dourado ✨" :
+              newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly, Mocha Menta, Latte Dourado e Mocha Caramelo ✨" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa, Latte Menta e Cappuccino Caramelo ✨" :
               newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
@@ -1069,7 +1084,7 @@
             if (fill) fill.style.width = (pct * 100).toFixed(1) + "%";
             if (bar) bar.className = "patience" + (pct <= 0.28 ? " crit" : pct <= 0.55 ? " warn" : "");
             c.el.classList.toggle("crit", pct <= 0.28);
-            if (label) label.textContent = Math.max(0, Math.ceil(c.patience)) + "s";
+            if (label) label.textContent = patienceSeconds(c) + "s";
             if (moodEl) moodEl.textContent = moodFor(c, pct);
           });
         }
@@ -1112,7 +1127,7 @@
             S.spawnTimer = interval * (0.75 + Math.random() * 0.5);
           }
 
-          var drain = (isRush() ? 1.35 : 1) * (lvNow >= 7 ? 1.28 : lvNow === 6 ? 1.16 : 1);
+          var drain = drainFactor();
           var snapshot = S.customers.slice();
           for (var i = 0; i < snapshot.length; i++) {
             var c = snapshot[i];
