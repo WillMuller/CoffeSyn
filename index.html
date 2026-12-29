@@ -447,7 +447,7 @@
         <div class="record-note" id="startProgress" style="display:none"></div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Mocha Caramelo ✨</strong> (4 passos, nível 4 — espresso, chocolate e caramelo, leite por cima)! O <strong>Cappuccino Caramelo ✨</strong> (nível 5), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Chocolate Quente ✨</strong> (3 passos, nível 2 — leite, chocolate e chantilly, sem espresso)! O <strong>Mocha Caramelo ✨</strong> (nível 4), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
@@ -512,6 +512,9 @@
           { name: "Pingado Doce",      steps: ["espresso", "leite", "caramelo"],     minLevel: 1 },
           { name: "Latte",             steps: ["espresso", "leite", "espuma"],       minLevel: 2 },
           { name: "Mocha",             steps: ["espresso", "chocolate", "leite"],    minLevel: 2 },
+          /* Novidade: a primeira receita sem espresso — leite, chocolate e
+             chantilly por cima, pra quem quer um doce quentinho. Nível 2. */
+          { name: "Chocolate Quente",  steps: ["leite", "chocolate", "chantilly"],   isNew: true, minLevel: 2 },
           { name: "Cappuccino",        steps: ["espresso", "leite", "espuma", "chocolate"], minLevel: 3 },
           { name: "Latte Caramelo",    steps: ["espresso", "caramelo", "leite", "espuma"],   minLevel: 3 },
           /* Novidade: espresso com chantilly e chocolate por cima, sem
@@ -525,7 +528,7 @@
           { name: "Mocha Menta",       steps: ["espresso", "chocolate", "leite", "menta"], minLevel: 4 },
           /* Novidade: chocolate e caramelo antes do leite — o passo a passo
              do Mocha Avelã sem o chantilly, um nível de cada vez. Nível 4. */
-          { name: "Mocha Caramelo",    steps: ["espresso", "chocolate", "caramelo", "leite"], isNew: true, minLevel: 4 },
+          { name: "Mocha Caramelo",    steps: ["espresso", "chocolate", "caramelo", "leite"], minLevel: 4 },
           { name: "Especial da Casa",  steps: ["espresso", "leite", "caramelo", "espuma", "chantilly"], minLevel: 5 },
           { name: "Latte Menta",       steps: ["espresso", "leite", "espuma", "menta"], minLevel: 5 },
           /* Novidade: espresso e caramelo, leite vaporizado e espuma por
@@ -1013,7 +1016,7 @@
                servido; se nesse meio-tempo o jogador pausar ou abrir o
                Livro, ele não aparece atrás da tela. */
             var levelMsg =
-              newLevel === 2 ? "Nível 2! Receitas novas no cardápio: Latte e Mocha ☕" :
+              newLevel === 2 ? "Nível 2! Receitas novas no cardápio: Latte, Mocha e Chocolate Quente ✨" :
               newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino, Latte Caramelo e Café Vienense 🍮" :
               newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly, Mocha Menta, Latte Dourado e Mocha Caramelo ✨" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa, Latte Menta e Cappuccino Caramelo ✨" :
@@ -1346,6 +1349,15 @@
         });
         document.addEventListener("keydown", function (e) {
           if (e.metaKey || e.ctrlKey || e.altKey) return;
+          /* Segurar a tecla não repete a ação: sem isto, segurar P fazia a
+             pausa piscar, segurar B abria e fechava o Livro sem parar,
+             segurar um ingrediente enchia a xícara sozinho e segurar Enter
+             num botão focado clicava nele várias vezes. Backspace (desfazer
+             vários), as setas (trocar de cliente) e o Tab continuam
+             repetindo, que é o comportamento esperado deles. */
+          if (e.repeat && (e.key === "Escape" || e.key === "Enter" || e.key === "Delete" || e.key.length === 1)) {
+            e.preventDefault(); return;
+          }
           var bookOpen = $("bookOverlay").classList.contains("on");
           if (e.key === "Tab") {
             /* Prende o Tab dentro da tela aberta: sem isso, o teclado
