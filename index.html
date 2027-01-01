@@ -352,6 +352,70 @@
       }
       .toast.on { opacity: 1; transform: translate(-50%, 0); }
 
+      .top-actions { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+
+      /* ---------- Celular: placar compacto e ações sempre à mão ---------- */
+      @media (max-width: 879px) {
+        /* Reserva no fim da página o espaço da barra fixa, pra nada ficar
+           escondido atrás dela ao rolar até o fim da bancada. */
+        .wrap { padding-bottom: calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        /* Jogar fora / Servir fixos no rodapé durante o turno: antes eles
+           ficavam no fim da bancada e, no celular, exigiam rolar a página
+           com a paciência do cliente correndo. Fora do turno (tela inicial,
+           pausa, fim de turno e Livro) eles voltam pra bancada, atrás da
+           tela aberta, em vez de flutuar no rodapé. */
+        body.is-playing .actions {
+          position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+          margin: 0; padding: 10px 12px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: linear-gradient(180deg, var(--board-2), var(--board));
+          border-top: 1px solid rgba(255,246,232,.18);
+          box-shadow: 0 -10px 24px rgba(20,8,2,.4);
+        }
+        /* O aviso flutuante sobe pra cima da barra de ações: no rodapé ele
+           cobria justamente o Jogar fora / Servir. */
+        .toast { bottom: calc(88px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+      }
+      @media (max-width: 640px) {
+        .wrap { padding: 10px 10px calc(96px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .topbar { flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 10px; flex-wrap: nowrap; }
+        .brand { gap: 8px; }
+        .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+        .brand-mark svg { width: 22px; height: 22px; }
+        .brand h1 { font-size: 1.18rem; }
+        .brand p { font-size: .66rem; margin-top: 1px; }
+        .top-actions { flex-wrap: nowrap; gap: 6px; }
+        .stats { flex: 1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex-wrap: nowrap; }
+        .stat { min-width: 0; padding: 5px 1px; border-radius: 10px; }
+        .stat b { font-size: .92rem; }
+        /* nowrap: sem ele, "PONTOS" e "SERVIDOS" quebravam no meio nas
+           colunas estreitas do placar e o cabeçalho voltava a crescer. */
+        .stat span { font-size: .5rem; letter-spacing: 0; white-space: nowrap; }
+        .hearts b { font-size: .72rem; letter-spacing: 0; padding-top: 3px; }
+        .icon-btn { width: 34px; height: auto; border-radius: 10px; }
+        .section-label { margin-bottom: 6px; }
+        /* Bancada mais enxuta no celular, pra caber mais ingredientes na
+           tela junto da barra fixa de ações. */
+        .station { padding: 13px; }
+        .station h2 { font-size: 1.05rem; }
+        .station .for-who { font-size: 1.18rem; min-height: 1.45rem; padding-right: 104px; }
+        .btn-undo { top: 11px; right: 13px; }
+        .cup-zone { margin: 8px 0 2px; gap: 12px; }
+        .cup { width: 92px; height: 112px; }
+        .cup-wrap { width: 104px; }
+        .saucer { width: 116px; }
+        .ingredients { gap: 6px; margin-top: 10px; }
+        .ing-btn { padding: 7px 2px 6px; gap: 4px; font-size: .72rem; }
+        .ing-btn .swatch { width: 24px; height: 24px; }
+        /* Sem quebra de linha, o Servir não estica a barra fixa pra cima. */
+        .actions .btn { padding: 10px 12px; font-size: .95rem; white-space: nowrap; }
+      }
+      /* Em telas de toque não há tecla pra apertar: a dica "adicionar ·
+         tecla N" de cada ingrediente só ocupava espaço na bancada. */
+      @media (hover: none) and (pointer: coarse), (max-width: 640px) {
+        .ing-btn small { display: none; }
+        .ing-btn { min-height: 56px; }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
       }
@@ -369,7 +433,7 @@
             <p>Barista sincronizado</p>
           </div>
         </div>
-        <div style="display:flex; gap:8px; align-items:stretch; flex-wrap:wrap;">
+        <div class="top-actions">
           <div class="stats">
             <div class="stat"><b id="statScore">0</b><span>Pontos</span></div>
             <div class="stat"><b id="statLevel">1</b><span>Nível</span></div>
@@ -417,8 +481,11 @@
 
           <div class="ingredients" id="ingredients" role="group" aria-label="Ingredientes"></div>
 
+          <!-- Desfazer fica fora da barra de ações: no celular a barra é
+               fixa no rodapé e viraria a referência do botão absoluto,
+               tirando ele do canto da bancada. -->
+          <button class="btn btn-undo" id="btnUndo" type="button" disabled aria-label="Desfazer o último ingrediente" title="Desfazer o último ingrediente (Backspace)">↩ Desfazer</button>
           <div class="actions">
-            <button class="btn btn-undo" id="btnUndo" type="button" disabled aria-label="Desfazer o último ingrediente" title="Desfazer o último ingrediente (Backspace)">↩ Desfazer</button>
             <button class="btn btn-trash" id="btnTrash" type="button">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
               Jogar fora
@@ -447,7 +514,7 @@
         <div class="record-note" id="startProgress" style="display:none"></div>
         <button class="btn btn-start" id="btnStart" type="button">Começar o turno ▶</button>
         <button class="btn btn-book-secondary" id="btnBookStart" type="button">📖 Livro de Receitas</button>
-        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Café Marocchino ✨</strong> (3 passos, nível 3 — espresso, chocolate e espuma por cima, sem leite)! O <strong>Chocolate Quente ✨</strong> (nível 2), o <strong>Mocha Caramelo ✨</strong> (nível 4), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
+        <p style="margin-top:12px; font-size:.82rem;">Novidade: o <strong>Café Bombom 🍬</strong> (4 passos, nível 6 — leite no fundo, espresso, chocolate e chantilly por cima)! Agora são <strong><span id="recipeTotal">29</span> receitas</strong> no Livro. O <strong>Café Marocchino ✨</strong> (nível 3), o <strong>Chocolate Quente ✨</strong> (nível 2), o <strong>Mocha Caramelo ✨</strong> (nível 4), a <strong>gorjeta relâmpago ⚡</strong> de <strong>+25 pontos</strong> e o <strong>Cliente VIP ⭐</strong> de pontos em dobro continuam no cardápio.</p>
       </div>
     </div>
 
@@ -458,7 +525,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="#fff8ec" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>
         </div>
         <h2>Livro de <em>Receitas</em></h2>
-        <p>Todas as receitas da casa, com ingredientes e a ordem exata de preparo. Monte sempre do passo 1 em diante.</p>
+        <p id="bookIntro">Todas as 29 receitas da casa, com ingredientes e a ordem exata de preparo. Monte sempre do passo 1 em diante.</p>
         <div class="book-list" id="bookList"></div>
         <button class="btn btn-close-book" id="btnCloseBook" type="button">Voltar ao balcão</button>
       </div>
@@ -524,7 +591,7 @@
           /* Novidade: espresso e chocolate com espuma por cima, sem leite —
              diferente do Mocha, que leva leite, e do Cappuccino, que põe a
              espuma antes do chocolate. Só no nível 3. */
-          { name: "Café Marocchino",   steps: ["espresso", "chocolate", "espuma"],   isNew: true, minLevel: 3 },
+          { name: "Café Marocchino",   steps: ["espresso", "chocolate", "espuma"],   minLevel: 3 },
           { name: "Mocha Chantilly",   steps: ["espresso", "chocolate", "leite", "chantilly"], minLevel: 4 },
           /* Novidade: leite vaporizado e caramelo antes do espresso, espuma
              por cima — a ordem foge do padrão espresso-primeiro. Nível 4. */
@@ -542,6 +609,10 @@
           { name: "Affogato",          steps: ["espresso", "sorvete"], minLevel: 6 },
           { name: "Caramel Macchiato", steps: ["leiteVap", "espresso", "calda"], minLevel: 6 },
           { name: "Mocha Avelã",       steps: ["espresso", "chocolate", "caramelo", "leite", "chantilly"], minLevel: 6 },
+          /* Novidade: leite no fundo da xícara, espresso por cima, chocolate
+             e chantilly pra fechar — nome e combinação conferidos no Livro,
+             ainda não existiam. Só no nível 6. */
+          { name: "Café Bombom",       steps: ["leite", "espresso", "chocolate", "chantilly"], isNew: true, minLevel: 6 },
           { name: "Mocha Gelado",      steps: ["espresso", "leiteGelado", "chocolate", "gelo"], minLevel: 7 },
           { name: "Mocha Menta Gelado", steps: ["espresso", "chocolate", "leiteGelado", "menta", "gelo"], minLevel: 7 },
           { name: "Barista Supremo", steps: ["espresso", "chocolate", "caramelo", "leite", "espuma", "chantilly"], minLevel: 8 },
@@ -568,13 +639,28 @@
         var AVATAR_COLORS = ["#c65b2e", "#2e7d9e", "#7a4fa3", "#2e9e5b", "#d93a6b", "#3a6bd9", "#b96a0d", "#0f8a7d", "#8a5a2b", "#5b6abf"];
         var MOODS = { ok: "🙂", warn: "😐", crit: "😠", happy: "😍", sad: "😞" };
 
+        /* ---------------- Recorde da casa ----------------
+           Guardado no aparelho (localStorage) pra sobreviver entre visitas
+           e não zerar ao reiniciar o turno. O try/catch cobre navegadores
+           que bloqueiam o armazenamento: aí o recorde vale só na sessão. */
+        var BEST_KEY = "coffesyn-barista-recorde";
+        function loadBestScore() {
+          try {
+            var v = parseInt(window.localStorage.getItem(BEST_KEY), 10);
+            return isFinite(v) && v > 0 ? v : 0;
+          } catch (err) { return 0; }
+        }
+        function saveBestScore(v) {
+          try { window.localStorage.setItem(BEST_KEY, String(v)); } catch (err) { /* sem armazenamento: segue só na sessão */ }
+        }
+
         /* ---------------- State ---------------- */
         var S = {
           running: false, paused: false, over: false,
           score: 0, served: 0, combo: 0, bestCombo: 0, hearts: 3,
           customers: [], selectedId: null, cup: [],
           nextId: 1, runId: 0, elapsed: 0, spawnTimer: 0, rushUntil: -1, nextRushAt: 40,
-          bestScore: 0, sound: true, lastTick: 0
+          bestScore: loadBestScore(), sound: true, lastTick: 0
         };
 
         function level() { return 1 + Math.floor(S.served / 5); }
@@ -885,6 +971,9 @@
           /* Servir/Desfazer só acendem com cliente atendível e jogo rodando:
              antes o Servir brilhava "pronto" pra cliente já servido ou indo
              embora, e atrás das telas de pausa/fim de turno. */
+          /* No celular, a barra Jogar fora / Servir só fica fixa no rodapé
+             durante o turno (ver CSS .is-playing). */
+          document.body.classList.toggle("is-playing", !!(S.running && !S.paused && !S.over));
           var canAct = !!(c && !c._done && !c._leaving && S.running && !S.paused && !S.over);
           serveBtn.disabled = !(canAct && status.match && S.cup.length === c.recipe.steps.length);
           serveBtn.classList.toggle("ready", !serveBtn.disabled);
@@ -1029,7 +1118,7 @@
               newLevel === 3 ? "Nível 3! Receitas novas: Cappuccino, Latte Caramelo, Café Vienense e Café Marocchino 🍮" :
               newLevel === 4 ? "Nível 4! Receitas novas no cardápio: Mocha Chantilly, Mocha Menta, Latte Dourado e Mocha Caramelo ✨" :
               newLevel === 5 ? "Nível 5! Receitas novas: Especial da Casa, Latte Menta e Cappuccino Caramelo ✨" :
-              newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato e Mocha Avelã 🌰 — e a fila acelera! 🔥" :
+              newLevel === 6 ? "Nível 6! Novas receitas: Affogato, Caramel Macchiato, Mocha Avelã e o Café Bombom 🍬 — e a fila acelera! 🔥" :
               newLevel === 7 ? "Nível 7! Mocha Gelado e Mocha Menta Gelado liberados, paciência no limite! 🧊🔥" :
               newLevel === 8 ? "Nível 8! Barista Supremo liberado: 6 passos, sem errar! 👑" :
               newLevel === 9 ? "Nível 9! Mocha Menta Supremo liberado: 6 passos gelados! 🧊" :
@@ -1222,7 +1311,7 @@
           S.over = true;
           $("rushBanner").classList.remove("on");
           var isRecord = S.score > S.bestScore;
-          if (isRecord) S.bestScore = S.score;
+          if (isRecord) { S.bestScore = S.score; saveBestScore(S.bestScore); }
           $("finalScore").textContent = fmt(S.score);
           $("finalServed").textContent = S.served;
           $("finalCombo").textContent = fmtMult(Math.min(1 + S.bestCombo * 0.15, 2.5));
@@ -1280,6 +1369,12 @@
         function buildRecipeBook() {
           var list = $("bookList");
           if (!list) return;
+          /* Total sempre vindo do cardápio de verdade, pra nunca ficar
+             desatualizado quando entra receita nova. */
+          var intro = $("bookIntro");
+          if (intro) intro.textContent = "Todas as " + RECIPES.length + " receitas da casa, com ingredientes e a ordem exata de preparo. Monte sempre do passo 1 em diante.";
+          var total = $("recipeTotal");
+          if (total) total.textContent = RECIPES.length;
           list.innerHTML = "";
           RECIPES.forEach(function (r) {
             var item = document.createElement("div");
